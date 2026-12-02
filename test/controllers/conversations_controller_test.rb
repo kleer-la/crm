@@ -109,6 +109,23 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Initech"
   end
 
+  test "show offers a new proposal for the linked company" do
+    customer = create(:customer)
+    @conversation.update!(linkable: customer)
+
+    get conversation_path(@conversation)
+
+    assert_response :success
+    assert_select "a[href=?]", new_proposal_path(linkable_type: "Customer", linkable_id: customer.id, conversation_id: @conversation.id), text: "New proposal"
+  end
+
+  test "show sends an unlinked conversation's new proposal through a new prospect" do
+    get conversation_path(@conversation)
+
+    assert_response :success
+    assert_select "a[href=?]", new_prospect_path(conversation_id: @conversation.id), text: "New proposal"
+  end
+
   test "close changes status to closed" do
     patch close_conversation_path(@conversation)
     assert_redirected_to conversation_path(@conversation)

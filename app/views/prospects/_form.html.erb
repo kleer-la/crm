@@ -1,4 +1,7 @@
 <%= form_with(model: prospect, class: "space-y-0") do |f| %>
+  <% if local_assigns[:conversation] %>
+    <%= hidden_field_tag :conversation_id, conversation.id %>
+  <% end %>
   <%= render "shared/error_summary", record: prospect %>
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">

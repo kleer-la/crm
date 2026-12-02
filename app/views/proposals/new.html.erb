@@ -1,8 +1,14 @@
 <div class="px-4 sm:px-6 lg:px-8 py-8">
   <div class="max-w-3xl mx-auto">
     <h1 class="text-2xl font-bold text-slate-900 mb-6">New proposal</h1>
+    <% if @conversation %>
+      <p class="-mt-4 mb-6 text-sm text-slate-500">
+        From the <%= @conversation.platform.capitalize %> conversation with
+        <%= link_to @conversation.display_name, conversation_path(@conversation), class: "text-indigo-600 hover:text-indigo-900" %>.
+      </p>
+    <% end %>
     <div class="bg-white ring-1 ring-slate-200 rounded-xl p-6">
-      <%= render "form", proposal: @proposal %>
+      <%= render "form", proposal: @proposal, conversation: @conversation %>
     </div>
   </div>
 </div>

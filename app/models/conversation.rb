@@ -18,6 +18,22 @@ class Conversation < ApplicationRecord
 
   scope :recent, -> { order(last_message_at: :desc) }
 
+  # The company a new proposal from this conversation should belong to. Converting a
+  # prospect does not relink its conversations, so follow it to the customer.
+  def proposal_linkable
+    return linkable.converted_customer if linkable.is_a?(Prospect) && linkable.converted?
+    linkable
+  end
+
+  # Prefill for a prospect created from this conversation. Only WhatsApp ids are phone numbers.
+  def prospect_prefill
+    {
+      primary_contact_name: contact_name,
+      primary_contact_phone: (whatsapp? ? "+#{external_contact_id}" : nil),
+      source: :inbound
+    }
+  end
+
   def display_name
     contact_name.presence || external_contact_id
   end

@@ -1,7 +1,14 @@
 <div class="px-4 sm:px-6 lg:px-8 py-8 max-w-3xl mx-auto">
   <h1 class="text-2xl font-bold text-slate-900 mb-6">New prospect</h1>
+  <% if @conversation %>
+    <p class="-mt-4 mb-6 text-sm text-slate-500">
+      From the <%= @conversation.platform.capitalize %> conversation with
+      <%= link_to @conversation.display_name, conversation_path(@conversation), class: "text-indigo-600 hover:text-indigo-900" %>.
+      After saving, the conversation is linked to this prospect and you continue to the proposal.
+    </p>
+  <% end %>
 
   <div class="bg-white ring-1 ring-slate-200 rounded-xl p-6">
-    <%= render "form", prospect: @prospect %>
+    <%= render "form", prospect: @prospect, conversation: @conversation %>
   </div>
 </div>

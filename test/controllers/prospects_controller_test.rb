@@ -95,6 +95,60 @@ class ProspectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Argentina", Prospect.last.country
   end
 
+  test "new from a conversation prefills the contact" do
+    other = create(:user)
+    conversation = create(:conversation, contact_name: "Laura Gomez", external_contact_id: "5491155501004", assigned_user: other)
+
+    get new_prospect_path(conversation_id: conversation.id)
+
+    assert_response :success
+    assert_select "input[name='prospect[primary_contact_name]'][value='Laura Gomez']"
+    assert_select "input[name='prospect[primary_contact_phone]'][value='+5491155501004']"
+    assert_select "input[name='conversation_id'][value='#{conversation.id}']"
+    assert_select "select[name='prospect[responsible_consultant_id]'] option[selected][value='#{other.id}']"
+  end
+
+  test "create from a conversation links it and continues to the proposal" do
+    conversation = create(:conversation)
+
+    post prospects_path, params: {
+      conversation_id: conversation.id,
+      prospect: {
+        company_name: "Chat Co", primary_contact_name: "Laura", primary_contact_email: "laura@chat.co",
+        status: "new_prospect", responsible_consultant_id: @user.id
+      }
+    }
+
+    prospect = Prospect.find_by!(company_name: "Chat Co")
+    assert_equal prospect, conversation.reload.linkable
+    assert_redirected_to new_proposal_path(linkable_type: "Prospect", linkable_id: prospect.id, conversation_id: conversation.id)
+  end
+
+  test "create from a conversation that got linked meanwhile keeps that link" do
+    customer = create(:customer)
+    conversation = create(:conversation, linkable: customer)
+
+    post prospects_path, params: {
+      conversation_id: conversation.id,
+      prospect: {
+        company_name: "Chat Co", primary_contact_name: "Laura", primary_contact_email: "laura@chat.co",
+        status: "new_prospect", responsible_consultant_id: @user.id
+      }
+    }
+
+    assert_equal customer, conversation.reload.linkable
+  end
+
+  test "invalid create from a conversation keeps the conversation" do
+    conversation = create(:conversation)
+
+    post prospects_path, params: { conversation_id: conversation.id, prospect: { company_name: "" } }
+
+    assert_response :unprocessable_entity
+    assert_select "input[name='conversation_id'][value='#{conversation.id}']"
+    assert_nil conversation.reload.linkable
+  end
+
   test "create with invalid params re-renders form" do
     assert_no_difference "Prospect.count" do
       post prospects_path, params: {

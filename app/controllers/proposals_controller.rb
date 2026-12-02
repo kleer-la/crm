@@ -3,6 +3,8 @@ class ProposalsController < ApplicationController
 
   before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :mark_no_response, :duplicate, :archive_document ]
 
+  before_action :set_source_conversation, only: [ :new, :create ]
+
   SORT_FIELDS = %i[title status estimated_value date_asked date_sent expected_close_date actual_close_date].freeze
 
   def index
@@ -19,6 +21,7 @@ class ProposalsController < ApplicationController
     @proposal = Proposal.new(status: :draft)
     @proposal.linkable_type = params[:linkable_type] if params[:linkable_type].present?
     @proposal.linkable_id = params[:linkable_id] if params[:linkable_id].present?
+    @proposal.responsible_consultant_id = @conversation.assigned_user_id || current_user.id if @conversation
   end
 
   # Fragment for the proposal form: the selected client's other proposals and their
@@ -33,6 +36,9 @@ class ProposalsController < ApplicationController
     @proposal = Proposal.new(proposal_params)
 
     if @proposal.save
+      if @conversation
+        @proposal.log_system_event("Created from #{@conversation.platform.capitalize} conversation with #{@conversation.display_name}", user: current_user)
+      end
       redirect_to @proposal, notice: "Proposal was successfully created."
     else
       render :new, status: :unprocessable_entity
@@ -125,6 +131,10 @@ class ProposalsController < ApplicationController
 
   def set_proposal
     @proposal = Proposal.find(params[:id])
+  end
+
+  def set_source_conversation
+    @conversation = Conversation.find_by(id: params[:conversation_id]) if params[:conversation_id].present?
   end
 
   def proposal_params

@@ -3,6 +3,7 @@ class ProspectsController < ApplicationController
 
   before_action :set_prospect, only: [ :show, :edit, :update, :destroy, :disqualify, :convert ]
   before_action :ensure_not_converted, only: [ :edit, :update, :destroy, :disqualify ]
+  before_action :set_source_conversation, only: [ :new, :create ]
 
   SORT_FIELDS = %i[company_name status source estimated_value date_added last_activity_date].freeze
 
@@ -18,6 +19,10 @@ class ProspectsController < ApplicationController
 
   def new
     @prospect = Prospect.new(date_added: Date.current, last_activity_date: Date.current, status: :new_prospect)
+    if @conversation
+      @prospect.assign_attributes(@conversation.prospect_prefill)
+      @prospect.responsible_consultant_id = @conversation.assigned_user_id || current_user.id
+    end
   end
 
   def create
@@ -25,7 +30,12 @@ class ProspectsController < ApplicationController
     @prospect.date_added ||= Date.current
     @prospect.last_activity_date ||= Date.current
 
-    if @prospect.save
+    if @prospect.save && @conversation
+      # Started from "New proposal" on a conversation: link it and continue to the proposal.
+      @conversation.update!(linkable: @prospect) unless @conversation.linkable
+      redirect_to new_proposal_path(linkable_type: "Prospect", linkable_id: @prospect.id, conversation_id: @conversation.id),
+                  notice: "Prospect created and linked to the conversation. Now fill in the proposal."
+    elsif @prospect.persisted?
       redirect_to @prospect, notice: "Prospect was successfully created."
     else
       render :new, status: :unprocessable_entity
@@ -85,6 +95,10 @@ class ProspectsController < ApplicationController
     if @prospect.read_only?
       redirect_to @prospect, alert: "This prospect has been converted and is read-only."
     end
+  end
+
+  def set_source_conversation
+    @conversation = Conversation.find_by(id: params[:conversation_id]) if params[:conversation_id].present?
   end
 
   def prospect_params

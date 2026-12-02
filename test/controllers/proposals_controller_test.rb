@@ -89,6 +89,35 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "A detailed description of the proposal", Proposal.last.description
   end
 
+  test "new from a conversation carries it in the form" do
+    conversation = create(:conversation, contact_name: "Laura Gomez", linkable: @customer)
+
+    get new_proposal_path(linkable_type: "Customer", linkable_id: @customer.id, conversation_id: conversation.id)
+
+    assert_response :success
+    assert_includes response.body, "conversation with"
+    assert_select "input[name='conversation_id'][value='#{conversation.id}']"
+    assert_select "select[name='proposal[responsible_consultant_id]'] option[selected][value='#{@user.id}']"
+  end
+
+  test "create from a conversation records it in the proposal's activity" do
+    conversation = create(:conversation, contact_name: "Laura Gomez", linkable: @customer)
+
+    post proposals_path, params: {
+      conversation_id: conversation.id,
+      proposal: {
+        title: "From chat", description: "Asked on WhatsApp", linkable_type: "Customer", linkable_id: @customer.id,
+        responsible_consultant_id: @user.id
+      }
+    }
+
+    proposal = Proposal.find_by!(title: "From chat")
+    assert_redirected_to proposal_path(proposal)
+    log = proposal.activity_logs.find_by(content: "Created from Whatsapp conversation with Laura Gomez")
+    assert log, "expected an activity log entry for the conversation"
+    assert_equal @user, log.user
+  end
+
   test "create without description re-renders form" do
     assert_no_difference "Proposal.count" do
       post proposals_path, params: {

@@ -146,4 +146,26 @@ class ConversationTest < ActiveSupport::TestCase
     assert_equal 1, results.count
     assert_equal "Carlos Martinez", results.first.contact_name
   end
+
+  test "proposal_linkable is the linked company" do
+    customer = create(:customer)
+    assert_equal customer, build(:conversation, linkable: customer).proposal_linkable
+    assert_nil build(:conversation, linkable: nil).proposal_linkable
+  end
+
+  test "proposal_linkable follows a converted prospect to its customer" do
+    customer = create(:customer)
+    prospect = create(:prospect, :converted, converted_customer: customer)
+    assert_equal customer, build(:conversation, linkable: prospect).proposal_linkable
+  end
+
+  test "prospect_prefill uses the WhatsApp id as phone" do
+    conversation = build(:conversation, contact_name: "Laura Gomez", external_contact_id: "5491155501004")
+    assert_equal({ primary_contact_name: "Laura Gomez", primary_contact_phone: "+5491155501004", source: :inbound },
+                 conversation.prospect_prefill)
+  end
+
+  test "prospect_prefill has no phone for Instagram" do
+    assert_nil build(:conversation, :instagram).prospect_prefill[:primary_contact_phone]
+  end
 end
