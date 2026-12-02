@@ -57,6 +57,19 @@ class TurboFrameContractTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(id="client_context"), "proposal form is missing the client_context frame"
   end
 
+  # The linkable-search controller loads results into linkable_results on the
+  # conversation page, so both the page and the endpoint must carry that frame.
+  test "conversation link search returns the linkable_results frame" do
+    conversation = create(:conversation)
+
+    get conversation_path(conversation)
+    assert_includes response.body, %(id="linkable_results")
+
+    get linkable_search_conversation_path(conversation, q: "ac"), headers: frame_headers("linkable_results")
+    assert_response :success
+    assert_includes response.body, %(id="linkable_results")
+  end
+
   # Pages hosting the task modal need the modal frame the section's links target.
   test "records hosting the task modal expose the modal frame" do
     customer = create(:customer)

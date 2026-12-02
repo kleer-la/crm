@@ -45,31 +45,20 @@
       </span>
       <%= button_to "Unlink", link_conversation_path(@conversation), method: :patch, params: { linkable_type: nil, linkable_id: nil }, class: "text-xs text-slate-400 hover:text-red-500" %>
     <% else %>
-      <%= form_with url: link_conversation_path(@conversation), method: :patch, class: "flex items-center gap-2" do %>
-        <label class="text-sm text-slate-500">Link to</label>
-        <select name="linkable_combo"
-                class="text-sm rounded-md border-slate-300"
-                onchange="
-                  var val = this.value.split('-');
-                  this.form.querySelector('input[name=linkable_type]').value = val[0] || '';
-                  this.form.querySelector('input[name=linkable_id]').value = val[1] || '';
-                  this.form.requestSubmit();
-                ">
-          <option value="">Select...</option>
-          <optgroup label="Customers">
-            <% Customer.order(:company_name).each do |c| %>
-              <option value="Customer-<%= c.id %>"><%= c.company_name %></option>
-            <% end %>
-          </optgroup>
-          <optgroup label="Prospects">
-            <% Prospect.where.not(status: :converted).order(:company_name).each do |p| %>
-              <option value="Prospect-<%= p.id %>"><%= p.company_name %></option>
-            <% end %>
-          </optgroup>
-        </select>
-        <input type="hidden" name="linkable_type" value="">
-        <input type="hidden" name="linkable_id" value="">
-      <% end %>
+      <div class="flex items-center gap-2" data-controller="linkable-search"
+           data-linkable-search-url-value="<%= linkable_search_conversation_path(@conversation) %>"
+           data-action="click@window->linkable-search#closeOnOutsideClick keydown.esc->linkable-search#close">
+        <label for="linkable_search_q" class="text-sm text-slate-500">Link to</label>
+        <div class="relative">
+          <input type="search" id="linkable_search_q" placeholder="Search customer or prospect..." autocomplete="off"
+                 data-linkable-search-target="input" data-action="input->linkable-search#search"
+                 class="w-72 text-sm rounded-md border border-slate-300 px-3 py-1.5 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+          <div class="hidden absolute top-full left-0 mt-1 w-80 bg-white rounded-xl shadow-lg ring-1 ring-slate-200 z-30 max-h-80 overflow-y-auto"
+               data-linkable-search-target="results">
+            <turbo-frame id="linkable_results"></turbo-frame>
+          </div>
+        </div>
+      </div>
     <% end %>
   </div>
 

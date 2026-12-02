@@ -14,6 +14,7 @@ class Conversation < ApplicationRecord
   validates :platform, presence: true
   validates :external_contact_id, presence: true, uniqueness: { scope: :platform }
   validates :status, presence: true
+  validates :linkable_type, inclusion: { in: %w[Customer Prospect] }, allow_blank: true
 
   scope :recent, -> { order(last_message_at: :desc) }
 

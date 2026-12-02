@@ -1,0 +1,22 @@
+<turbo-frame id="linkable_results">
+  <% if query.length < 2 %>
+    <div class="px-4 py-3 text-sm text-slate-500">Type at least 2 characters...</div>
+  <% elsif results.empty? %>
+    <div class="px-4 py-3 text-sm text-slate-500">No customers or prospects match "<%= query %>".</div>
+  <% else %>
+    <div class="divide-y divide-slate-100">
+      <% results.each do |record| %>
+        <% type = record.class.name %>
+        <%= button_to link_conversation_path(conversation), method: :patch,
+              params: { linkable_type: type, linkable_id: record.id },
+              form: { data: { turbo_frame: "_top" } },
+              class: "w-full flex items-center justify-between gap-2 px-4 py-2 text-left hover:bg-indigo-50" do %>
+          <span class="text-sm text-slate-900"><%= record.company_name %></span>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium <%= type == "Customer" ? "bg-green-100 text-green-800" : "bg-indigo-100 text-indigo-800" %>">
+            <%= type %>
+          </span>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>

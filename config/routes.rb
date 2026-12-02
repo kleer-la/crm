@@ -71,6 +71,7 @@ Rails.application.routes.draw do
     member do
       patch :assign
       patch :link
+      get :linkable_search
       patch :close
       patch :reopen
       get :older_messages

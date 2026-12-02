@@ -49,6 +49,66 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal customer, @conversation.reload.linkable
   end
 
+  test "link rejects linkable types other than customer and prospect" do
+    patch link_conversation_path(@conversation), params: { linkable_type: "User", linkable_id: @user.id }
+    assert_redirected_to conversation_path(@conversation)
+    assert_nil @conversation.reload.linkable_type
+    assert_match "Linkable type", flash[:alert]
+  end
+
+  test "unlink clears the link" do
+    @conversation.update!(linkable: create(:customer))
+    patch link_conversation_path(@conversation), params: { linkable_type: "", linkable_id: "" }
+    assert_redirected_to conversation_path(@conversation)
+    assert_nil @conversation.reload.linkable
+  end
+
+  test "linkable_search finds customers and unconverted prospects by name" do
+    customer = create(:customer, company_name: "Acme Corp")
+    prospect = create(:prospect, company_name: "Acme Labs")
+    create(:prospect, :converted, company_name: "Acme Old")
+    create(:customer, company_name: "Globex")
+
+    get linkable_search_conversation_path(@conversation, q: "acme")
+
+    assert_response :success
+    assert_includes response.body, %(id="linkable_results")
+    assert_includes response.body, "Acme Corp"
+    assert_includes response.body, "Acme Labs"
+    assert_not_includes response.body, "Acme Old"
+    assert_not_includes response.body, "Globex"
+    assert_includes response.body, %(name="linkable_type" value="Customer")
+    assert_includes response.body, %(name="linkable_id" value="#{customer.id}")
+    assert_includes response.body, %(name="linkable_id" value="#{prospect.id}")
+  end
+
+  test "linkable_search asks for at least 2 characters" do
+    create(:customer, company_name: "Acme Corp")
+    get linkable_search_conversation_path(@conversation, q: "a")
+    assert_response :success
+    assert_includes response.body, "Type at least 2 characters"
+    assert_not_includes response.body, "Acme Corp"
+  end
+
+  test "linkable_search treats LIKE wildcards literally" do
+    create(:customer, company_name: "Acme Corp")
+    get linkable_search_conversation_path(@conversation, q: "%%")
+    assert_response :success
+    assert_not_includes response.body, "Acme Corp"
+  end
+
+  test "show no longer renders every company for an unlinked conversation" do
+    create(:customer, company_name: "Acme Corp")
+    create(:prospect, company_name: "Initech")
+
+    get conversation_path(@conversation)
+
+    assert_response :success
+    assert_includes response.body, "Search customer or prospect"
+    assert_not_includes response.body, "Acme Corp"
+    assert_not_includes response.body, "Initech"
+  end
+
   test "close changes status to closed" do
     patch close_conversation_path(@conversation)
     assert_redirected_to conversation_path(@conversation)
