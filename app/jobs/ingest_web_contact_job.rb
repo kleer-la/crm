@@ -7,7 +7,7 @@ class IngestWebContactJob < ApplicationJob
     intake_user = User.find_by!(email: INTAKE_EMAIL)
 
     ActiveRecord::Base.transaction do
-      linkable = resolve_linkable(contact_payload["company"]) || create_prospect!(contact_payload, intake_user)
+      linkable = resolve_linkable(contact_payload) || create_prospect!(contact_payload, intake_user)
       create_draft_proposal!(linkable, contact_payload, intake_user)
       log_inbound_touchpoint!(linkable, contact_payload)
     end
@@ -15,8 +15,9 @@ class IngestWebContactJob < ApplicationJob
 
   private
 
-  def resolve_linkable(company)
-    return nil if company.blank?
+  def resolve_linkable(payload)
+    company = payload["company"]
+    return resolve_by_email(payload["email"]) if company.blank?
 
     # Duplicates CsvImportExecutionService#find_linkable logic.
     # Extract to a shared LinkableMatcher when a third caller appears.
@@ -28,12 +29,29 @@ class IngestWebContactJob < ApplicationJob
       linkable ||= Prospect.search_by_name(company).first
     end
 
-    linkable
+    # A repeat sender whose company didn't match: their email is already taken by an
+    # existing prospect or customer contact, so attach to that instead of failing.
+    linkable || resolve_by_email(payload["email"])
+  end
+
+  # The form doesn't require a company, and a repeat sender may spell it differently:
+  # the sender's email is the fallback key.
+  def resolve_by_email(email)
+    return nil if email.blank?
+
+    Prospect.where("primary_contact_email ILIKE ?", email).first ||
+      Contact.where("email ILIKE ?", email).first&.customer
+  end
+
+  # Placeholder company for submissions without one; unique enough not to collide with a
+  # real company, and obvious enough for a consultant to rename.
+  def company_name_for(payload)
+    payload["company"].presence || "#{payload["name"]} (#{payload["email"]})"
   end
 
   def create_prospect!(payload, intake_user)
     Prospect.create!(
-      company_name: payload["company"],
+      company_name: company_name_for(payload),
       primary_contact_name: payload["name"],
       primary_contact_email: payload["email"],
       source: :inbound,
@@ -45,9 +63,8 @@ class IngestWebContactJob < ApplicationJob
   end
 
   def create_draft_proposal!(linkable, payload, intake_user)
-    company = payload["company"]
     Proposal.create!(
-      title: "Inbound web lead — #{company}",
+      title: "Inbound web lead — #{payload["company"].presence || linkable.company_name}",
       description: "Lead captured from the marketing site. See activity log for the original message.",
       status: :draft,
       notes: payload["context"],

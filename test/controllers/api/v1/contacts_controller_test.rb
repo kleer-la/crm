@@ -72,12 +72,13 @@ module Api
         assert_includes response.parsed_body["message"], "contact.email"
       end
 
-      test "blank message returns 400" do
-        post api_v1_contact_path,
-             params: { contact: { name: "Ana", email: "ana@example.com", message: "" } }.to_json,
-             headers: { "CONTENT_TYPE" => "application/json" }
-        assert_response :bad_request
-        assert_includes response.parsed_body["message"], "contact.message"
+      test "blank or missing message is accepted" do
+        [ { name: "Ana", email: "ana@example.com", message: "" }, { name: "Ana", email: "ana@example.com" } ].each do |contact|
+          assert_enqueued_jobs 1, only: IngestWebContactJob do
+            post api_v1_contact_path, params: { contact: contact }.to_json, headers: { "CONTENT_TYPE" => "application/json" }
+          end
+          assert_response :accepted
+        end
       end
 
       test "controller does not create prospects or proposals" do

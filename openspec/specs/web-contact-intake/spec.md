@@ -1,10 +1,10 @@
 ## ADDED Requirements
 
 ### Requirement: Authenticated inbound contact endpoint
-The system SHALL expose `POST /api/v1/contact` to accept JSON contact submissions from the marketing site. The endpoint SHALL require Bearer-token authentication using the `WEBHOOK_TOKEN` environment variable in non-development environments. The endpoint SHALL validate that the request body is JSON containing a `contact` object with non-blank `name`, `email`, and `message` fields. On a well-formed payload the endpoint SHALL enqueue an `IngestWebContactJob` carrying the payload and respond with HTTP `202 Accepted`. The endpoint SHALL NOT perform record creation, validation, or fuzzy matching in the request cycle.
+The system SHALL expose `POST /api/v1/contact` to accept JSON contact submissions from the marketing site. The endpoint SHALL require Bearer-token authentication using the `WEBHOOK_TOKEN` environment variable in non-development environments. The endpoint SHALL validate that the request body is JSON containing a `contact` object with non-blank `name` and `email` fields (`message` and `company` are optional). On a well-formed payload the endpoint SHALL enqueue an `IngestWebContactJob` carrying the payload and respond with HTTP `202 Accepted`. The endpoint SHALL NOT perform record creation, validation, or fuzzy matching in the request cycle.
 
 #### Scenario: Valid submission is accepted and enqueued
-- **WHEN** a request with a valid `WEBHOOK_TOKEN` Bearer header and a payload containing non-blank `contact.name`, `contact.email`, and `contact.message` is received
+- **WHEN** a request with a valid `WEBHOOK_TOKEN` Bearer header and a payload containing non-blank `contact.name` and `contact.email` is received
 - **THEN** the system enqueues an `IngestWebContactJob` with the payload and responds with `202 Accepted`
 
 #### Scenario: Missing or invalid token
@@ -16,7 +16,7 @@ The system SHALL expose `POST /api/v1/contact` to accept JSON contact submission
 - **THEN** the system responds with `400 Bad Request` and does not enqueue a job
 
 #### Scenario: Missing required contact fields
-- **WHEN** a request is received whose payload is missing `contact`, or whose `contact` object has a blank `name`, `email`, or `message`
+- **WHEN** a request is received whose payload is missing `contact`, or whose `contact` object has a blank `name` or `email`
 - **THEN** the system responds with `400 Bad Request` and does not enqueue a job
 
 ### Requirement: Intake user provisioning
@@ -45,23 +45,27 @@ The system SHALL provision a singleton "Intake" user with email `info@kleer.la`,
 - **WHEN** a submission's `company` has no exact match but trigram-matches an existing Customer or Prospect via `search_by_name`
 - **THEN** the job resolves the linkable to the first such match, preferring Customer over Prospect
 
+#### Scenario: Submission without a company
+- **WHEN** a submission's `company` is blank or absent
+- **THEN** the job skips the company ladder and resolves by email instead: a Prospect whose `primary_contact_email` matches case-insensitively, else the Customer owning a Contact with that email; when neither exists, it creates a new Prospect whose `company_name` is the placeholder `"<name> (<email>)"`
+
 #### Scenario: No match falls through to Prospect creation
 - **WHEN** a submission's `company` has neither exact nor fuzzy match against any Customer or Prospect
 - **THEN** the job proceeds to create a new Prospect (see "Create new Prospect on no match")
 
 ### Requirement: Create new Prospect on no match
-When the resolve step finds no matching Customer or Prospect, `IngestWebContactJob` SHALL create a new `Prospect` with `company_name` from `contact.company`, `primary_contact_name` from `contact.name`, `primary_contact_email` from `contact.email`, `source: :inbound`, `status: :new_prospect`, `responsible_consultant` set to the Intake user, `date_added` and `last_activity_date` set to today's date. Email is not used as a match key; if the new Prospect violates `primary_contact_email` uniqueness against existing Prospects or Customer contacts, the job SHALL fail and rely on Solid Queue retries / dead-lettering.
+When the resolve step finds no matching Customer or Prospect, `IngestWebContactJob` SHALL create a new `Prospect` with `company_name` from `contact.company`, `primary_contact_name` from `contact.name`, `primary_contact_email` from `contact.email`, `source: :inbound`, `status: :new_prospect`, `responsible_consultant` set to the Intake user, `date_added` and `last_activity_date` set to today's date. Before creating, the job SHALL fall back to the sender's email: a Prospect whose `primary_contact_email` matches case-insensitively, else the Customer owning a Contact with that email. A company match always wins over an email match.
 
 #### Scenario: Successful Prospect creation
 - **WHEN** the resolve step returns no match for a submission whose email is not in use elsewhere
 - **THEN** a new Prospect is created with `source: :inbound`, `status: :new_prospect`, `responsible_consultant` = Intake user, today's date_added and last_activity_date, and the payload's name/email/company
 
-#### Scenario: Email collision raises a job failure
-- **WHEN** the resolve step returns no match but the submission's email already belongs to an existing Prospect or Customer contact
-- **THEN** the job raises `ActiveRecord::RecordInvalid`, the failure surfaces in Solid Queue's failed-job dashboard, and no Prospect or Proposal is created for that submission
+#### Scenario: Repeat sender with an unmatched company
+- **WHEN** the resolve step finds no company match but the submission's email already belongs to an existing Prospect or Customer contact
+- **THEN** the job attaches the draft Proposal and touchpoint to that Prospect or Customer instead of creating a new Prospect
 
 ### Requirement: Create draft Proposal on resolved linkable
-For every successful ingest, `IngestWebContactJob` SHALL create a `Proposal` linked polymorphically to the resolved Customer or Prospect with `status: :draft`, `responsible_consultant` set to the Intake user, `title` set to `"Inbound web lead — <company>"`, a generic non-empty `description`, and `notes` set to the `contact.context` value from the payload (or blank when context is absent).
+For every successful ingest, `IngestWebContactJob` SHALL create a `Proposal` linked polymorphically to the resolved Customer or Prospect with `status: :draft`, `responsible_consultant` set to the Intake user, `title` set to `"Inbound web lead — <company>"` (the resolved linkable's company name when the payload has no company), a generic non-empty `description`, and `notes` set to the `contact.context` value from the payload (or blank when context is absent).
 
 #### Scenario: Draft Proposal attached to matched Customer
 - **WHEN** the linkable resolves to an existing Customer

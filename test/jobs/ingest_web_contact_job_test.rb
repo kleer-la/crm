@@ -104,12 +104,66 @@ class IngestWebContactJobTest < ActiveSupport::TestCase
     assert_equal "https://kleer.la/cursos/scrum", proposal.notes
   end
 
-  test "email collision raises RecordInvalid" do
+  test "unmatched company with a known email attaches to that prospect" do
+    prospect = create(:prospect, primary_contact_email: "ana@example.com", company_name: "Other Co",
+                      responsible_consultant: @intake_user)
+
+    assert_no_difference "Prospect.count" do
+      IngestWebContactJob.perform_now(@payload)
+    end
+
+    assert_equal prospect, Proposal.last.linkable
+    assert_equal "Inbound web lead — Acme S.A.", Proposal.last.title
+  end
+
+  test "company match wins over an email match" do
+    customer = create(:customer, company_name: "Acme S.A.", responsible_consultant: @intake_user)
     create(:prospect, primary_contact_email: "ana@example.com", company_name: "Other Co",
            responsible_consultant: @intake_user)
 
-    assert_raises ActiveRecord::RecordInvalid do
-      IngestWebContactJob.perform_now(@payload)
+    IngestWebContactJob.perform_now(@payload)
+
+    assert_equal customer, Proposal.last.linkable
+  end
+
+  test "no company matches an existing prospect by email" do
+    prospect = create(:prospect, primary_contact_email: "ana@example.com", company_name: "Ana's Co",
+                      responsible_consultant: @intake_user)
+
+    assert_no_difference "Prospect.count" do
+      IngestWebContactJob.perform_now(@payload.merge("company" => ""))
+    end
+
+    assert_equal prospect, Proposal.last.linkable
+    assert_equal "Inbound web lead — Ana's Co", Proposal.last.title
+  end
+
+  test "no company matches an existing customer contact by email" do
+    customer = create(:customer, company_name: "Globex", responsible_consultant: @intake_user)
+    create(:contact, customer: customer, email: "ANA@example.com")
+
+    assert_no_difference "Prospect.count" do
+      IngestWebContactJob.perform_now(@payload.except("company"))
+    end
+
+    assert_equal customer, Proposal.last.linkable
+  end
+
+  test "no company and unknown email creates a prospect with a placeholder company" do
+    assert_difference "Prospect.count", 1 do
+      IngestWebContactJob.perform_now(@payload.merge("company" => nil))
+    end
+
+    prospect = Prospect.last
+    assert_equal "Ana García (ana@example.com)", prospect.company_name
+    assert_equal "Inbound web lead — Ana García (ana@example.com)", Proposal.last.title
+  end
+
+  test "no company does not fuzzy-match an unrelated company" do
+    create(:customer, company_name: "Ana Garcia Consulting", responsible_consultant: @intake_user)
+
+    assert_difference "Prospect.count", 1 do
+      IngestWebContactJob.perform_now(@payload.merge("company" => ""))
     end
   end
 

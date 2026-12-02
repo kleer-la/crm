@@ -10,7 +10,7 @@ module Api
           return render status: :bad_request, json: { message: "Missing required field: contact" }
         end
 
-        missing = %w[name email message].select { |f| contact[f].blank? }
+        missing = %w[name email].select { |f| contact[f].blank? }
         if missing.any?
           fields = missing.map { |f| "contact.#{f}" }.join(", ")
           return render status: :bad_request, json: { message: "Missing required fields: #{fields}" }
