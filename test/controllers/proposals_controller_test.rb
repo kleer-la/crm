@@ -204,6 +204,59 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "draft", @proposal.reload.status
   end
 
+  # Client context
+  test "client_context lists the client's open proposals and value range" do
+    @proposal.update!(title: "Current one", estimated_value: 5_000)
+    create(:proposal, linkable: @customer, responsible_consultant: @user, status: :sent, title: "Other open", estimated_value: 2_000)
+    create(:proposal, linkable: @customer, responsible_consultant: @user, status: :won, win_loss_reason: "ok", title: "Old win", estimated_value: 8_000)
+    create(:proposal, linkable: create(:customer), responsible_consultant: @user, status: :sent, title: "Someone else")
+
+    get client_context_proposals_path(linkable_type: "Customer", linkable_id: @customer.id, exclude_id: @proposal.id)
+
+    assert_response :success
+    assert_includes response.body, %(id="client_context")
+    assert_includes response.body, "Other open"
+    assert_not_includes response.body, "Current one"
+    assert_not_includes response.body, "Someone else"
+    assert_not_includes response.body, ">Old win<", "closed proposals are not listed as open"
+    assert_includes response.body, "$2,000.00 – $8,000.00"
+    assert_includes response.body, "average $8,000.00"
+  end
+
+  test "client_context says so when the client has no other proposals" do
+    get client_context_proposals_path(linkable_type: "Customer", linkable_id: @customer.id, exclude_id: @proposal.id)
+
+    assert_response :success
+    assert_includes response.body, "No other proposals for this client."
+  end
+
+  test "client_context ignores unknown linkable types" do
+    get client_context_proposals_path(linkable_type: "User", linkable_id: @user.id)
+
+    assert_response :success
+    assert_includes response.body, %(id="client_context")
+    assert_not_includes response.body, "Context for"
+  end
+
+  test "edit shows the context of the linked client" do
+    create(:proposal, linkable: @customer, responsible_consultant: @user, status: :sent, title: "Sibling proposal")
+
+    get edit_proposal_path(@proposal)
+
+    assert_response :success
+    assert_includes response.body, "Context for #{@customer.company_name}"
+    assert_includes response.body, "Sibling proposal"
+  end
+
+  test "new from a client page shows that client's context" do
+    create(:proposal, linkable: @customer, responsible_consultant: @user, status: :sent, title: "Sibling proposal")
+
+    get new_proposal_path(linkable_type: "Customer", linkable_id: @customer.id)
+
+    assert_response :success
+    assert_includes response.body, "Sibling proposal"
+  end
+
   # Mark as No response
   test "mark_no_response closes the proposal without a reason" do
     @proposal.update!(status: :sent)

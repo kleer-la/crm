@@ -21,6 +21,14 @@ class ProposalsController < ApplicationController
     @proposal.linkable_id = params[:linkable_id] if params[:linkable_id].present?
   end
 
+  # Fragment for the proposal form: the selected client's other proposals and their
+  # value range. The form swaps it in when the linked company changes.
+  def client_context
+    linkable_class = { "Prospect" => Prospect, "Customer" => Customer }[params[:linkable_type]]
+    linkable = linkable_class&.find_by(id: params[:linkable_id])
+    render partial: "proposals/client_context", locals: { linkable: linkable, exclude_id: params[:exclude_id] }
+  end
+
   def create
     @proposal = Proposal.new(proposal_params)
 

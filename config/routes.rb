@@ -42,6 +42,7 @@ Rails.application.routes.draw do
       post :duplicate
       post :archive_document
     end
+    get :client_context, on: :collection
   end
 
   # Tasks

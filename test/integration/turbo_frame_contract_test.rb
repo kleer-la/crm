@@ -44,6 +44,19 @@ class TurboFrameContractTest < ActionDispatch::IntegrationTest
     assert_includes response.body, %(id="linkable_id_select")
   end
 
+  # The linkable-type controller points the proposal form's client_context frame at this
+  # endpoint when the company changes, so the response must carry that frame.
+  test "proposal client_context returns the client_context frame" do
+    customer = create(:customer)
+    get client_context_proposals_path(linkable_type: "Customer", linkable_id: customer.id),
+      headers: frame_headers("client_context")
+    assert_response :success
+    assert_includes response.body, %(id="client_context")
+
+    get new_proposal_path
+    assert_includes response.body, %(id="client_context"), "proposal form is missing the client_context frame"
+  end
+
   # Pages hosting the task modal need the modal frame the section's links target.
   test "records hosting the task modal expose the modal frame" do
     customer = create(:customer)

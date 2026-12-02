@@ -1,0 +1,55 @@
+<%# Context about the linked company, shown next to the proposal form so the consultant
+    sees what else is in flight and what was quoted before. exclude_id is the proposal
+    being edited. Links open in a new tab so the half-filled form is not lost. %>
+<turbo-frame id="client_context">
+  <% if linkable %>
+    <% others = linkable.proposals.where.not(id: exclude_id.presence).order(created_at: :desc).to_a %>
+    <% open = others.select { |p| Proposal::OPEN_STATUSES.include?(p.status) } %>
+    <% valued = others.select { |p| p.estimated_value.to_d.positive? }.map(&:estimated_value) %>
+    <% won = others.select(&:won?).map { |p| p.estimated_value.to_d } %>
+
+    <div class="mb-4 rounded-lg bg-slate-50 ring-1 ring-slate-200 p-4 text-sm">
+      <h3 class="font-medium text-slate-900 mb-2">Context for <%= linkable.company_name %></h3>
+
+      <% if others.empty? %>
+        <p class="text-slate-500">No other proposals for this client.</p>
+      <% else %>
+        <% if open.any? %>
+          <p class="text-slate-700 mb-1">Open proposals (<%= open.size %>)</p>
+          <ul class="mb-3 space-y-1">
+            <% open.each do |proposal| %>
+              <li class="flex flex-wrap items-center gap-2">
+                <%= link_to proposal.title, proposal_path(proposal), target: "_blank", rel: "noopener", class: "text-indigo-600 hover:text-indigo-900" %>
+                <%= status_badge(proposal.status) %>
+                <% if proposal.estimated_value.present? %>
+                  <span class="text-slate-500"><%= currency(proposal.estimated_value) %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-slate-500 mb-3">No open proposals.</p>
+        <% end %>
+
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-slate-600">
+          <dt>Value range</dt>
+          <dd class="text-slate-900">
+            <% if valued.any? %>
+              <%= currency(valued.min) %> – <%= currency(valued.max) %>
+              <span class="text-slate-500">(<%= pluralize(valued.size, "proposal") %>)</span>
+            <% else %>
+              <span class="text-slate-500">No values recorded</span>
+            <% end %>
+          </dd>
+          <dt>Won</dt>
+          <dd class="text-slate-900">
+            <%= pluralize(won.size, "proposal") %>
+            <% if won.any? %>
+              <span class="text-slate-500">· average <%= currency(won.sum / won.size) %></span>
+            <% end %>
+          </dd>
+        </dl>
+      <% end %>
+    </div>
+  <% end %>
+</turbo-frame>
