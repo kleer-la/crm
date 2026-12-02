@@ -204,6 +204,45 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "draft", @proposal.reload.status
   end
 
+  # Mark as No response
+  test "mark_no_response closes the proposal without a reason" do
+    @proposal.update!(status: :sent)
+
+    patch mark_no_response_proposal_path(@proposal)
+
+    assert_redirected_to proposal_path(@proposal)
+    assert_equal "no_response", @proposal.reload.status
+    assert_nil @proposal.win_loss_reason
+    assert_equal Date.current, @proposal.actual_close_date
+  end
+
+  test "mark_no_response does not reopen or overwrite a closed proposal" do
+    @proposal.update!(status: :lost, win_loss_reason: "Too expensive")
+
+    patch mark_no_response_proposal_path(@proposal)
+
+    assert_redirected_to proposal_path(@proposal)
+    assert_equal "lost", @proposal.reload.status
+    assert_equal "Proposal is already closed.", flash[:alert]
+  end
+
+  test "show offers mark as no response for an open proposal" do
+    get proposal_path(@proposal)
+    assert_response :success
+    assert_includes response.body, "Mark as No response"
+  end
+
+  test "show hides edit and close actions for a no_response proposal" do
+    @proposal.update!(status: :no_response)
+
+    get proposal_path(@proposal)
+    assert_response :success
+    assert_includes response.body, "No response"
+    assert_not_includes response.body, "Mark as No response"
+    assert_not_includes response.body, "Mark as Lost"
+    assert_not_includes response.body, edit_proposal_path(@proposal)
+  end
+
   # Duplicate
   test "duplicate creates new draft" do
     assert_difference "Proposal.count", 1 do

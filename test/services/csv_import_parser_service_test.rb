@@ -293,7 +293,7 @@ class CsvImportParserServiceTest < ActiveSupport::TestCase
       "BUN" => "draft", "Entender" => "draft", "Presupuestar" => "draft",
       "Entregada/WIP" => "sent", "Confirmado" => "under_review",
       "Ganado" => "won", "Perdido" => "lost", "No por ahora" => "lost",
-      "Declinamos" => "cancelled", "No contesta" => "lost"
+      "Declinamos" => "cancelled", "No contesta" => "no_response"
     }
 
     expected.each do |spanish, english|

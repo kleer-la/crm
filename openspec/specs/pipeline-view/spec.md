@@ -4,14 +4,14 @@ Display a filterable list view of active Prospects and open Proposals with summa
 ## Requirements
 
 ### Requirement: Pipeline list view
-The system SHALL display a filterable list view of all active Prospects and open Proposals (excluding Won, Lost, Cancelled Proposals and Converted/Disqualified Prospects).
+The system SHALL display a filterable list view of all active Prospects and open Proposals (excluding Won, Lost, Cancelled, No response Proposals and Converted/Disqualified Prospects).
 
 #### Scenario: View pipeline
 - **WHEN** a user navigates to the Pipeline view
 - **THEN** the system displays all Prospects with status New, Contacted, or Qualified and all Proposals with status Draft, Sent, or Under Review
 
 #### Scenario: Won Proposal excluded
-- **WHEN** a Proposal has status Won, Lost, or Cancelled
+- **WHEN** a Proposal has status Won, Lost, Cancelled, or No response
 - **THEN** it does not appear in the Pipeline view
 
 #### Scenario: Converted Prospect excluded

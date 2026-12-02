@@ -38,6 +38,7 @@ Rails.application.routes.draw do
     member do
       patch :mark_won
       patch :mark_lost
+      patch :mark_no_response
       post :duplicate
       post :archive_document
     end

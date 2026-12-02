@@ -59,7 +59,7 @@ class CsvImportParserService
     "Perdido" => "lost",
     "No por ahora" => "lost",
     "Declinamos" => "cancelled",
-    "No contesta" => "lost",
+    "No contesta" => "no_response",
     "En espera" => "under_review",
     "Revisión" => "under_review",
     "Aprobado" => "won",

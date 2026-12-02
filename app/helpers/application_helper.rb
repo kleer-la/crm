@@ -17,6 +17,7 @@ module ApplicationHelper
     "won"           => "bg-green-100 text-green-700",
     "lost"          => "bg-red-100 text-red-700",
     "cancelled"     => "bg-slate-100 text-slate-600",
+    "no_response"   => "bg-orange-100 text-orange-700",
     # Task statuses
     "open"          => "bg-amber-100 text-amber-700",
     "in_progress"   => "bg-sky-100 text-sky-700",

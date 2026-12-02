@@ -13,11 +13,11 @@
     </div>
 
     <div class="mt-4 sm:mt-0 flex gap-2">
-      <% unless @proposal.won? || @proposal.lost? || @proposal.cancelled? %>
+      <% unless @proposal.closed? %>
         <%= link_to "Edit", edit_proposal_path(@proposal), class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
       <% end %>
 
-      <% unless @proposal.won? || @proposal.lost? || @proposal.cancelled? %>
+      <% unless @proposal.closed? %>
         <button type="button" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700"
                 onclick="document.getElementById('won-modal').classList.remove('hidden')">
           Mark as Won
@@ -26,6 +26,9 @@
                 onclick="document.getElementById('lost-modal').classList.remove('hidden')">
           Mark as Lost
         </button>
+        <%= button_to "Mark as No response", mark_no_response_proposal_path(@proposal), method: :patch,
+              form: { data: { turbo_confirm: "Close this proposal because the client never answered?" } },
+              class: "px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700" %>
       <% end %>
 
       <%= button_to "Duplicate", duplicate_proposal_path(@proposal), method: :post, class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
@@ -163,7 +166,7 @@
   </div>
 
   <%# Mark as Won Modal %>
-  <% unless @proposal.won? || @proposal.lost? || @proposal.cancelled? %>
+  <% unless @proposal.closed? %>
     <div id="won-modal" class="hidden fixed inset-0 z-50 overflow-y-auto">
       <div class="flex items-center justify-center min-h-screen px-4">
         <div class="fixed inset-0 bg-slate-500/75" onclick="document.getElementById('won-modal').classList.add('hidden')"></div>

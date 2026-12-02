@@ -4,7 +4,7 @@ Manage Proposal records through their lifecycle including status workflow with w
 ## Requirements
 
 ### Requirement: Proposal record management
-The system SHALL allow users to create and edit Proposal records with: title (required), description (required), linked company (Prospect or Customer reference, required), responsible consultant (required), collaborating consultants (multi-select), status (Draft|Sent|Under Review|Won|Lost|Cancelled, required), estimated value (USD), date created (auto-set), date sent (auto-set when status moves to Sent, editable), expected close date, actual close date (auto-set on Won/Lost/Cancelled, editable), win/loss reason (required for Won/Lost), notes, current document link (URL), and document version history.
+The system SHALL allow users to create and edit Proposal records with: title (required), description (required), linked company (Prospect or Customer reference, required), responsible consultant (required), collaborating consultants (multi-select), status (Draft|Sent|Under Review|Won|Lost|Cancelled|No response, required), estimated value (USD), date created (auto-set), date sent (auto-set when status moves to Sent, editable), expected close date, actual close date (auto-set on Won/Lost/Cancelled/No response, editable), win/loss reason (required for Won/Lost), notes, current document link (URL), and document version history.
 
 #### Scenario: Create a Proposal from a Customer record
 - **WHEN** a user creates a Proposal from a Customer's detail page
@@ -28,6 +28,14 @@ The system SHALL require a non-empty win/loss reason when setting status to Won 
 #### Scenario: Mark Proposal as Lost with reason
 - **WHEN** a user sets a Proposal's status to Lost and provides a reason
 - **THEN** the system saves the status, records the reason, and sets actual close date to today
+
+#### Scenario: Mark Proposal as No response
+- **WHEN** a user closes an open Proposal with "Mark as No response" because the client never answered
+- **THEN** the system sets status to No response without requiring a reason, sets actual close date to today, and treats the Proposal as closed (read-only, excluded from open/pipeline/stale lists)
+
+#### Scenario: Mark as No response on a closed Proposal
+- **WHEN** a user tries to mark an already closed Proposal (Won, Lost, Cancelled or No response) as No response
+- **THEN** the system leaves its status and reason unchanged and shows an alert
 
 ### Requirement: Won Proposal linked to unconverted Prospect triggers alert
 The system SHALL create a pending-conversion alert in the team alert widget when a Proposal is marked Won and the linked Prospect has not been converted to a Customer.

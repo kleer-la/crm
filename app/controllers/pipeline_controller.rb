@@ -25,7 +25,7 @@ class PipelineController < ApplicationController
 
   def open_proposals
     Proposal.includes(:responsible_consultant)
-            .where(status: [ :draft, :sent, :under_review ])
+            .open
   end
 
   def apply_prospect_filters(scope)

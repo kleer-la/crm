@@ -43,7 +43,7 @@ class DashboardController < ApplicationController
 
   def load_kpi_data
     @team_pipeline_value = Proposal.open.sum(:estimated_value)
-    @team_proposals_sent = Proposal.where(status: [ :sent, :under_review, :won, :lost, :cancelled ])
+    @team_proposals_sent = Proposal.where(status: [ :sent, :under_review, *Proposal::CLOSED_STATUSES ])
                                    .where("date_sent >= ?", Date.current.beginning_of_month)
                                    .count
     @team_proposals_won = Proposal.where(status: :won)

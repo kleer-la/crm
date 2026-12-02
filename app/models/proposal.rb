@@ -4,7 +4,10 @@ class Proposal < ApplicationRecord
 
   pg_search_scope :search_by_title, against: :title, using: { trigram: { threshold: 0.1 } }
 
-  enum :status, { draft: 0, sent: 1, under_review: 2, won: 3, lost: 4, cancelled: 5 }
+  enum :status, { draft: 0, sent: 1, under_review: 2, won: 3, lost: 4, cancelled: 5, no_response: 6 }
+
+  OPEN_STATUSES = %w[draft sent under_review].freeze
+  CLOSED_STATUSES = %w[won lost cancelled no_response].freeze
 
   belongs_to :linkable, polymorphic: true
   belongs_to :responsible_consultant, class_name: "User"
@@ -22,8 +25,8 @@ class Proposal < ApplicationRecord
 
   validate :cannot_win_if_prospect_disqualified, if: :won?
 
-  scope :open, -> { where(status: [ :draft, :sent, :under_review ]) }
-  scope :closed, -> { where(status: [ :won, :lost, :cancelled ]) }
+  scope :open, -> { where(status: OPEN_STATUSES) }
+  scope :closed, -> { where(status: CLOSED_STATUSES) }
   STALE_DAYS = 30
 
   # A follow_up_from date in the future snoozes the alert (e.g. the client will
@@ -60,6 +63,10 @@ class Proposal < ApplicationRecord
     )
   end
 
+  def closed?
+    CLOSED_STATUSES.include?(status)
+  end
+
   def pending_conversion?
     won? && linkable.is_a?(Prospect) && !linkable.converted?
   end
@@ -69,7 +76,7 @@ class Proposal < ApplicationRecord
   def auto_set_dates
     if status_changed?
       self.date_sent ||= Date.current if sent?
-      self.actual_close_date ||= Date.current if won? || lost? || cancelled?
+      self.actual_close_date ||= Date.current if closed?
     end
   end
 

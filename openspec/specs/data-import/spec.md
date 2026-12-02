@@ -256,7 +256,7 @@ The system SHALL map Spanish status values to CRM proposal statuses.
   - Entregada/WIP → sent
   - Confirmado → under_review; En espera → under_review; Revisión → under_review
   - Ganado → won; Aprobado → won
-  - Perdido → lost; No por ahora → lost; No contesta → lost; Rechazado → lost
+  - Perdido → lost; No por ahora → lost; Rechazado → lost; No contesta → no_response
   - Declinamos → cancelled; Cancelado → cancelled
 
 ### Requirement: Contact extraction from proposals

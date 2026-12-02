@@ -59,7 +59,7 @@ class ProposalTest < ActiveSupport::TestCase
   end
 
   test "status enum values" do
-    expected = { "draft" => 0, "sent" => 1, "under_review" => 2, "won" => 3, "lost" => 4, "cancelled" => 5 }
+    expected = { "draft" => 0, "sent" => 1, "under_review" => 2, "won" => 3, "lost" => 4, "cancelled" => 5, "no_response" => 6 }
     assert_equal expected, Proposal.statuses
   end
 
@@ -75,14 +75,39 @@ class ProposalTest < ActiveSupport::TestCase
     assert_not_includes open, won
   end
 
-  test "scope closed includes won lost cancelled" do
+  test "scope closed includes won lost cancelled no_response" do
     customer = create(:customer)
     draft = create(:proposal, status: :draft, linkable: customer)
     won = create(:proposal, :won, linkable: customer)
+    no_response = create(:proposal, status: :no_response, linkable: customer)
 
     closed = Proposal.closed
     assert_not_includes closed, draft
     assert_includes closed, won
+    assert_includes closed, no_response
+    assert_not_includes Proposal.open, no_response
+  end
+
+  test "closed? is true only for closed statuses" do
+    Proposal.statuses.each_key do |status|
+      assert_equal Proposal::CLOSED_STATUSES.include?(status), build(:proposal, status: status).closed?, status
+    end
+  end
+
+  test "no_response does not require a win_loss_reason" do
+    proposal = build(:proposal, status: :no_response, win_loss_reason: nil)
+    assert proposal.valid?
+  end
+
+  test "auto-sets actual_close_date when no_response" do
+    proposal = create(:proposal, :sent)
+    proposal.update!(status: :no_response)
+    assert_equal Date.current, proposal.actual_close_date
+  end
+
+  test "stale scope excludes no_response proposals" do
+    proposal = create(:proposal, status: :no_response)
+    assert_not_includes Proposal.stale, proposal
   end
 
   test "polymorphic linkable to prospect" do

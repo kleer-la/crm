@@ -1,7 +1,7 @@
 class ProposalsController < ApplicationController
   include Sortable
 
-  before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :duplicate, :archive_document ]
+  before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :mark_no_response, :duplicate, :archive_document ]
 
   SORT_FIELDS = %i[title status estimated_value date_asked date_sent expected_close_date actual_close_date].freeze
 
@@ -71,6 +71,16 @@ class ProposalsController < ApplicationController
 
     if @proposal.save
       redirect_to @proposal, notice: "Proposal marked as Lost."
+    else
+      redirect_to @proposal, alert: @proposal.errors.full_messages.to_sentence
+    end
+  end
+
+  def mark_no_response
+    if @proposal.closed?
+      redirect_to @proposal, alert: "Proposal is already closed."
+    elsif @proposal.update(status: :no_response)
+      redirect_to @proposal, notice: "Proposal marked as No response."
     else
       redirect_to @proposal, alert: @proposal.errors.full_messages.to_sentence
     end
