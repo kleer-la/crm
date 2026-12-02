@@ -20,7 +20,8 @@ class WelcomeMessageJob < ApplicationJob
       direction: :outbound,
       content: canned.content,
       message_type: :text,
-      sent_at: Time.current
+      sent_at: Time.current,
+      metadata: { "origin" => "welcome" }
     )
     MessageDispatcher.new.dispatch(message)
     Rails.logger.info("[WelcomeMessage] Sent welcome to conversation ##{conversation.id}")

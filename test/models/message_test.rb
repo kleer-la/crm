@@ -112,4 +112,27 @@ class MessageTest < ActiveSupport::TestCase
       create(:message, conversation: conversation, direction: :inbound)
     end
   end
+
+  test "author_label names the user who sent an outbound message" do
+    user = create(:user, name: "Juana Perez")
+    assert_equal "Juana Perez", build(:message, :outbound, user: user).author_label
+  end
+
+  test "author_label is Automatic for welcome and auto-disconnect messages" do
+    %w[welcome auto_disconnect].each do |origin|
+      assert_equal "Automatic", build(:message, :outbound, metadata: { "origin" => origin }).author_label
+    end
+  end
+
+  test "author_label is nil for inbound and for outbound messages of unknown origin" do
+    assert_nil build(:message, direction: :inbound).author_label
+    assert_nil build(:message, :outbound).author_label
+  end
+
+  test "author is kept as nil when the user is deleted" do
+    user = create(:user)
+    message = create(:message, :outbound, user: user)
+    user.delete
+    assert_nil message.reload.user_id
+  end
 end

@@ -1,5 +1,8 @@
 class Message < ApplicationRecord
   belongs_to :conversation, touch: true
+  # Who wrote an outbound message or note from the CRM. Nil for inbound messages and for
+  # outbound ones the CRM didn't author (see #author_label).
+  belongs_to :user, optional: true
   has_one_attached :file
 
   # Outbound uploads only; inbound media comes from Meta, which enforces its own limits.
@@ -16,6 +19,24 @@ class Message < ApplicationRecord
   after_create :update_conversation_last_message_at
   after_create_commit :broadcast_message
   after_create_commit :notify_assigned_user, if: :inbound?
+
+  # Set in metadata["origin"] by whatever creates an outbound message without a user.
+  AUTOMATED_ORIGINS = %w[welcome auto_disconnect].freeze
+  PAGE_ECHO_ORIGIN = "page_echo".freeze
+
+  # Who sent an outbound message, for display. Nil when unknown: inbound messages, and
+  # outbound ones created before authors were recorded.
+  def author_label
+    return unless outbound?
+    return user.display_name if user
+
+    origin = metadata.is_a?(Hash) ? metadata["origin"] : nil
+    if AUTOMATED_ORIGINS.include?(origin)
+      "Automatic"
+    elsif origin == PAGE_ECHO_ORIGIN
+      "Sent from #{conversation.platform.capitalize}"
+    end
+  end
 
   private
 

@@ -3,6 +3,7 @@ class MessagesController < ApplicationController
     @conversation = Conversation.find(params[:conversation_id])
     @message = @conversation.messages.build(message_params)
     @message.direction = :outbound
+    @message.user = current_user
     @message.sent_at = Time.current
 
     # Set content for media messages if not provided

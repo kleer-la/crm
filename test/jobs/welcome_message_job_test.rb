@@ -16,6 +16,8 @@ class WelcomeMessageJobTest < ActiveSupport::TestCase
     assert_equal "outbound", welcome.direction
     assert_equal "text", welcome.message_type
     assert_equal canned.content, welcome.content
+    assert_nil welcome.user
+    assert_equal "Automatic", welcome.author_label
   end
 
   test "skips when no welcome canned response is configured" do

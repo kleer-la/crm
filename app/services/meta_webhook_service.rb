@@ -120,7 +120,9 @@ class MetaWebhookService
       content: msg["text"],
       message_type: detect_ig_message_type(msg),
       sent_at: Time.at(change["timestamp"].to_i / 1000.0),
-      metadata: msg.except("mid", "text")
+      # An outbound message here was sent by the page outside the CRM (Instagram app,
+      # account-level auto-reply), so it has no CRM author.
+      metadata: outbound ? msg.except("mid", "text").merge("origin" => Message::PAGE_ECHO_ORIGIN) : msg.except("mid", "text")
     )
 
     if new_conversation && !outbound

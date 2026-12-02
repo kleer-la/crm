@@ -126,6 +126,18 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_prospect_path(conversation_id: @conversation.id), text: "New proposal"
   end
 
+  test "show labels outbound messages with their author" do
+    author = create(:user, name: "Juana Perez")
+    create(:message, :outbound, conversation: @conversation, user: author, content: "Te mando la propuesta")
+    create(:message, :outbound, conversation: @conversation, content: "Bienvenido", metadata: { "origin" => "welcome" })
+
+    get conversation_path(@conversation)
+
+    assert_response :success
+    assert_select "[data-testid=message-author]", text: "Juana Perez"
+    assert_select "[data-testid=message-author]", text: "Automatic"
+  end
+
   test "close changes status to closed" do
     patch close_conversation_path(@conversation)
     assert_redirected_to conversation_path(@conversation)

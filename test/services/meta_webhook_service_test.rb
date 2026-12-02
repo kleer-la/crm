@@ -147,6 +147,18 @@ class MetaWebhookServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "marks an outbound echo as sent from the platform" do
+    payload = instagram_payload("text", { "text" => "replied from the app" })
+    payload["entry"][0]["messaging"][0]["sender"]["id"] = "IG_BIZ_ID"
+    payload["entry"][0]["messaging"][0]["recipient"]["id"] = "ig_user_x"
+
+    MetaWebhookService.process(payload)
+
+    message = Message.find_by!(content: "replied from the app")
+    assert message.outbound?
+    assert_equal "Sent from Instagram", message.author_label
+  end
+
   test "enqueues telegram alert for a new instagram conversation" do
     payload = instagram_payload("text", { "text" => "Hola" })
 

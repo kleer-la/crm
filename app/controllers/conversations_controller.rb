@@ -11,14 +11,14 @@ class ConversationsController < ApplicationController
   end
 
   def show
-    @messages = @conversation.messages.order(sent_at: :desc).limit(50).reverse
+    @messages = @conversation.messages.includes(:user).order(sent_at: :desc).limit(50).reverse
     @has_older = @conversation.messages.count > 50
     @conversation.mark_as_read!(current_user)
   end
 
   def older_messages
     before = Time.zone.parse(params[:before])
-    @messages = @conversation.messages.where("sent_at < ?", before).order(sent_at: :desc).limit(50).reverse
+    @messages = @conversation.messages.includes(:user).where("sent_at < ?", before).order(sent_at: :desc).limit(50).reverse
     @has_older = @messages.any? && @conversation.messages.where("sent_at < ?", @messages.first.sent_at).exists?
 
     render partial: "conversations/older_messages", locals: {

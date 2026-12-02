@@ -20,6 +20,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     assert message.outbound?
     assert message.text?
     assert_not_nil message.sent_at
+    assert_equal @user, message.user
   end
 
   test "create saves internal note" do
@@ -33,6 +34,7 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     message = Message.last
     assert message.note?
     assert message.outbound?
+    assert_equal @user, message.user
   end
 
   test "create fails with blank content for text" do

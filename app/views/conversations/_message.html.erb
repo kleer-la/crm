@@ -11,9 +11,12 @@
       </p>
       <%= render "conversations/media_content", message: message %>
     <% end %>
-    <p class="text-xs mt-1 <%= message.outbound? ? 'text-indigo-200' : 'text-slate-400' %>"
-       data-controller="local-time" data-local-time-iso-value="<%= message.sent_at.iso8601 %>">
-      <%= message.sent_at.strftime("%b %d, %H:%M") %>
+    <% meta_color = message.note? ? "text-amber-600" : (message.outbound? ? "text-indigo-200" : "text-slate-400") %>
+    <p class="text-xs mt-1 <%= meta_color %>">
+      <% if (author = message.author_label) %>
+        <span class="font-medium" data-testid="message-author"><%= author %></span> ·
+      <% end %>
+      <span data-controller="local-time" data-local-time-iso-value="<%= message.sent_at.iso8601 %>"><%= message.sent_at.strftime("%b %d, %H:%M") %></span>
     </p>
   </div>
 </div>

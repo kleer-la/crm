@@ -15,7 +15,9 @@ class ConversationAutoDisconnectJobTest < ActiveSupport::TestCase
 
     conversation.reload
     assert conversation.closed?
-    assert_equal @canned.content, conversation.messages.order(sent_at: :desc).first.content
+    disconnect = conversation.messages.order(sent_at: :desc).first
+    assert_equal @canned.content, disconnect.content
+    assert_equal "Automatic", disconnect.author_label
   end
 
   test "skips conversations where last message is inbound" do

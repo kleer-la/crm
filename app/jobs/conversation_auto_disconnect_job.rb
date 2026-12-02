@@ -39,7 +39,8 @@ class ConversationAutoDisconnectJob < ApplicationJob
       direction: :outbound,
       content: content,
       message_type: :text,
-      sent_at: Time.current
+      sent_at: Time.current,
+      metadata: { "origin" => "auto_disconnect" }
     )
     MessageDispatcher.new.dispatch(message)
   end
