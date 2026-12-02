@@ -4,6 +4,7 @@ class Conversation < ApplicationRecord
   pg_search_scope :search_by_contact, against: :contact_name, using: { trigram: { threshold: 0.3 } }
 
   has_many :messages, dependent: :destroy
+  has_many :proposals, dependent: :nullify
   has_many :read_states, class_name: "ConversationReadState", dependent: :destroy
   belongs_to :assigned_user, class_name: "User", optional: true
   belongs_to :linkable, polymorphic: true, optional: true

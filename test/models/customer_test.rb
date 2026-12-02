@@ -78,4 +78,25 @@ class CustomerTest < ActiveSupport::TestCase
     assert_respond_to customer, :activity_logs
     assert_respond_to customer, :collaborating_consultants
   end
+
+  test "all_conversations includes those of prospects converted into the customer" do
+    customer = create(:customer)
+    own = create(:conversation, linkable: customer)
+    prospect = create(:prospect, :converted, converted_customer: customer)
+    from_prospect = create(:conversation, linkable: prospect)
+    other = create(:conversation, linkable: create(:customer))
+
+    conversations = customer.all_conversations
+    assert_includes conversations, own
+    assert_includes conversations, from_prospect
+    assert_not_includes conversations, other
+  end
+
+  test "deleting a customer unlinks its conversations" do
+    customer = create(:customer)
+    conversation = create(:conversation, linkable: customer)
+    customer.destroy!
+    assert_nil conversation.reload.linkable_id
+    assert_nil conversation.linkable_type
+  end
 end

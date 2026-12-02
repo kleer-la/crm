@@ -34,6 +34,7 @@ class ProposalsController < ApplicationController
 
   def create
     @proposal = Proposal.new(proposal_params)
+    @proposal.conversation = @conversation
 
     if @proposal.save
       if @conversation

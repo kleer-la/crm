@@ -11,6 +11,8 @@ class Proposal < ApplicationRecord
 
   belongs_to :linkable, polymorphic: true
   belongs_to :responsible_consultant, class_name: "User"
+  # The conversation the proposal was created from, if any.
+  belongs_to :conversation, optional: true
   has_many :consultant_assignments, as: :assignable, dependent: :destroy
   has_many :collaborating_consultants, through: :consultant_assignments, source: :user
   has_many :document_versions, dependent: :destroy

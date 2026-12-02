@@ -168,4 +168,11 @@ class ConversationTest < ActiveSupport::TestCase
   test "prospect_prefill has no phone for Instagram" do
     assert_nil build(:conversation, :instagram).prospect_prefill[:primary_contact_phone]
   end
+
+  test "deleting a conversation keeps its proposals" do
+    conversation = create(:conversation)
+    proposal = create(:proposal, conversation: conversation)
+    conversation.destroy!
+    assert_nil proposal.reload.conversation_id
+  end
 end

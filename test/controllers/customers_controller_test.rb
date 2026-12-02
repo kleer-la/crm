@@ -65,6 +65,24 @@ class CustomersControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "No proposals yet."
   end
 
+  test "show lists conversations, including the converted prospect's" do
+    create(:conversation, linkable: @customer, contact_name: "Laura Gomez")
+    prospect = create(:prospect, :converted, converted_customer: @customer)
+    create(:conversation, :instagram, linkable: prospect, contact_name: "ig_maria")
+
+    get customer_path(@customer)
+
+    assert_response :success
+    assert_select "h2", text: "Conversations"
+    assert_includes response.body, "Laura Gomez"
+    assert_includes response.body, "ig_maria"
+  end
+
+  test "show says when there are no conversations" do
+    get customer_path(@customer)
+    assert_includes response.body, "No conversations linked."
+  end
+
   test "show lists linked proposals" do
     proposal = create(:proposal, linkable: @customer, title: "Q1 Strategy")
     get customer_path(@customer)

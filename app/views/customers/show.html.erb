@@ -124,6 +124,8 @@
         <% end %>
       </div>
 
+      <%= render "conversations/linked_section", conversations: @customer.all_conversations %>
+
       <%# Full history timeline (8.7) %>
       <div class="bg-white ring-1 ring-slate-200 rounded-xl p-6">
         <h2 class="text-lg font-semibold text-slate-900 mb-4">History</h2>

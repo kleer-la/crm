@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -214,6 +214,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_150000) do
     t.text "description", default: "", null: false
     t.date "last_activity_date"
     t.date "follow_up_from"
+    t.bigint "conversation_id"
+    t.index ["conversation_id"], name: "index_proposals_on_conversation_id"
     t.index ["expected_close_date"], name: "index_proposals_on_expected_close_date"
     t.index ["linkable_type", "linkable_id"], name: "index_proposals_on_linkable"
     t.index ["responsible_consultant_id"], name: "index_proposals_on_responsible_consultant_id"
@@ -443,6 +445,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_150000) do
   add_foreign_key "messages", "conversations"
   add_foreign_key "messages", "users", on_delete: :nullify
   add_foreign_key "notification_preferences", "users"
+  add_foreign_key "proposals", "conversations", on_delete: :nullify
   add_foreign_key "proposals", "users", column: "responsible_consultant_id"
   add_foreign_key "prospects", "users", column: "responsible_consultant_id"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

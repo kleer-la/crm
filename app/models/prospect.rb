@@ -12,6 +12,7 @@ class Prospect < ApplicationRecord
   has_many :collaborating_consultants, through: :consultant_assignments, source: :user
   has_many :proposals, as: :linkable, dependent: :restrict_with_error
   has_many :tasks, as: :linkable, dependent: :restrict_with_error
+  has_many :conversations, as: :linkable, dependent: :nullify
 
   belongs_to :converted_customer, class_name: "Customer", optional: true
 

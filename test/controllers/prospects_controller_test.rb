@@ -95,6 +95,16 @@ class ProspectsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Argentina", Prospect.last.country
   end
 
+  test "show lists the prospect's conversations" do
+    create(:conversation, linkable: @prospect, contact_name: "Laura Gomez")
+
+    get prospect_path(@prospect)
+
+    assert_response :success
+    assert_select "h2", text: "Conversations"
+    assert_includes response.body, "Laura Gomez"
+  end
+
   test "new from a conversation prefills the contact" do
     other = create(:user)
     conversation = create(:conversation, contact_name: "Laura Gomez", external_contact_id: "5491155501004", assigned_user: other)

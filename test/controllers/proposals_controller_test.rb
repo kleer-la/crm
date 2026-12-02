@@ -113,9 +113,25 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
 
     proposal = Proposal.find_by!(title: "From chat")
     assert_redirected_to proposal_path(proposal)
+    assert_equal conversation, proposal.conversation
     log = proposal.activity_logs.find_by(content: "Created from Whatsapp conversation with Laura Gomez")
     assert log, "expected an activity log entry for the conversation"
     assert_equal @user, log.user
+  end
+
+  test "show links to the source conversation" do
+    conversation = create(:conversation, contact_name: "Laura Gomez", linkable: @customer)
+    @proposal.update!(conversation: conversation)
+
+    get proposal_path(@proposal)
+
+    assert_response :success
+    assert_select "a[href=?]", conversation_path(conversation), text: "Whatsapp with Laura Gomez"
+  end
+
+  test "show has no source conversation for proposals created elsewhere" do
+    get proposal_path(@proposal)
+    assert_not_includes response.body, "Source conversation"
   end
 
   test "create without description re-renders form" do

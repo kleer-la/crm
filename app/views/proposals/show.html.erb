@@ -74,6 +74,15 @@
             <dt class="text-sm font-medium text-slate-500">Actual close date</dt>
             <dd class="mt-1 text-sm text-slate-900"><%= @proposal.actual_close_date&.strftime("%b %d, %Y") || "—" %></dd>
           </div>
+          <% if @proposal.conversation %>
+            <div>
+              <dt class="text-sm font-medium text-slate-500">Source conversation</dt>
+              <dd class="mt-1 text-sm text-slate-900">
+                <%= link_to "#{@proposal.conversation.platform.capitalize} with #{@proposal.conversation.display_name}",
+                      conversation_path(@proposal.conversation), class: "text-indigo-600 hover:text-indigo-900" %>
+              </dd>
+            </div>
+          <% end %>
           <% if @proposal.win_loss_reason.present? %>
             <div class="sm:col-span-2">
               <dt class="text-sm font-medium text-slate-500">Win/Loss Reason</dt>

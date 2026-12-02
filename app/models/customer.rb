@@ -13,6 +13,7 @@ class Customer < ApplicationRecord
   has_many :contacts, dependent: :destroy
   accepts_nested_attributes_for :contacts, allow_destroy: true, reject_if: :all_blank
   has_many :proposals, as: :linkable, dependent: :restrict_with_error
+  has_many :conversations, as: :linkable, dependent: :nullify
   has_many :tasks, as: :linkable, dependent: :restrict_with_error
 
   validates :company_name, presence: true, uniqueness: true
@@ -29,6 +30,13 @@ class Customer < ApplicationRecord
 
   def recalculate_total_revenue!
     update_column(:total_revenue, proposals.where(status: :won).sum(:estimated_value))
+  end
+
+  # Conversations linked to this customer plus those of the prospects converted into it:
+  # conversion relinks proposals and tasks but not conversations.
+  def all_conversations
+    Conversation.where(linkable: self)
+                .or(Conversation.where(linkable_type: "Prospect", linkable_id: Prospect.where(converted_customer_id: id).select(:id)))
   end
 
   private
