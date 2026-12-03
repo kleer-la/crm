@@ -96,3 +96,14 @@ For every successful ingest, `IngestWebContactJob` SHALL append an `ActivityLog`
 #### Scenario: Validation error inside the job
 - **WHEN** the job raises `ActiveRecord::RecordInvalid` while creating a Prospect or Proposal
 - **THEN** Solid Queue retries the job according to its configured policy and, upon final failure, the job is visible in the failed-job dashboard with the original payload
+
+### Requirement: Unclaimed inbound leads are shared and self-claimed
+Open Proposals owned by the Intake user SHALL be listed for every signed-in user in an "Inbound leads" section of the dashboard Team tab. There is no assigner: any consultant SHALL be able to take a lead with a "Take it" action (on the dashboard or on the proposal page), which makes them the Proposal's responsible consultant and, when the linkable is a Prospect still owned by the Intake user, the Prospect's too. A Customer's responsible consultant SHALL NOT change. Proposals not owned by Intake, or closed, SHALL NOT be claimable.
+
+#### Scenario: Any consultant takes an inbound lead
+- **WHEN** a consultant clicks "Take it" on an open Intake-owned Proposal linked to an Intake-owned Prospect
+- **THEN** both the Proposal and the Prospect become owned by that consultant and the lead leaves the Inbound leads section
+
+#### Scenario: Already-owned proposal cannot be claimed
+- **WHEN** a consultant tries to claim a Proposal owned by another person
+- **THEN** ownership does not change and the user sees an alert

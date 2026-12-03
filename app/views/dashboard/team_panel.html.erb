@@ -2,6 +2,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <%# Main column — alerts + open proposals %>
     <div class="lg:col-span-2 space-y-6">
+      <%= render "team_inbound_leads", inbound_leads: @inbound_leads %>
       <%= render "team_pending_conversions", pending_conversions: @pending_conversions %>
       <%= render "team_stale_proposals", team_stale_proposals: @team_stale_proposals %>
       <%= render "team_overdue_tasks", team_overdue_tasks: @team_overdue_tasks %>

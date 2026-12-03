@@ -13,6 +13,11 @@
     </div>
 
     <div class="mt-4 sm:mt-0 flex gap-2">
+      <% if @proposal.unclaimed_inbound? %>
+        <%= button_to "Take it", claim_proposal_path(@proposal), method: :patch,
+              class: "px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" %>
+      <% end %>
+
       <% unless @proposal.closed? %>
         <%= link_to "Edit", edit_proposal_path(@proposal), class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
       <% end %>

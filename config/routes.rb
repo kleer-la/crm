@@ -39,6 +39,7 @@ Rails.application.routes.draw do
       patch :mark_won
       patch :mark_lost
       patch :mark_no_response
+      patch :claim
       post :duplicate
       post :archive_document
     end

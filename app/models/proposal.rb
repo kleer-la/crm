@@ -29,6 +29,8 @@ class Proposal < ApplicationRecord
 
   scope :open, -> { where(status: OPEN_STATUSES) }
   scope :closed, -> { where(status: CLOSED_STATUSES) }
+  # Open proposals still owned by the shared Intake user: nobody has taken them yet.
+  scope :unclaimed_inbound, -> { open.joins(:responsible_consultant).where(users: { email: User::INTAKE_EMAIL }) }
   STALE_DAYS = 30
 
   # A follow_up_from date in the future snoozes the alert (e.g. the client will
@@ -63,6 +65,21 @@ class Proposal < ApplicationRecord
       notes: notes,
       status: :draft
     )
+  end
+
+  def unclaimed_inbound?
+    !closed? && responsible_consultant&.intake?
+  end
+
+  # Hands an Intake-owned lead to a real consultant. The prospect follows the
+  # proposal while it is still owned by Intake.
+  def claim!(user)
+    transaction do
+      update!(responsible_consultant: user)
+      if linkable.is_a?(Prospect) && linkable.responsible_consultant&.intake?
+        linkable.update!(responsible_consultant: user)
+      end
+    end
   end
 
   def closed?

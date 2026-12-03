@@ -4,6 +4,7 @@ class DashboardController < ApplicationController
   end
 
   def team_panel
+    @inbound_leads = Proposal.unclaimed_inbound.preload(:linkable).order(created_at: :desc)
     @pending_conversions = Proposal.pending_conversion.includes(:linkable, :responsible_consultant)
     @team_stale_proposals = Proposal.stale.includes(:linkable, :responsible_consultant)
     @team_overdue_tasks = Task.overdue.preload(:linkable).includes(:assigned_to).order(due_date: :asc)

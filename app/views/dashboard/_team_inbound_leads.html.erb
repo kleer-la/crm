@@ -1,0 +1,21 @@
+<% if inbound_leads.any? %>
+  <div class="bg-white ring-1 ring-slate-200 rounded-xl p-6" data-testid="inbound-leads">
+    <h2 class="text-sm font-semibold text-slate-900 mb-3">
+      Inbound leads <span class="text-slate-400 font-normal">(<%= inbound_leads.size %> unclaimed — anyone can take one)</span>
+    </h2>
+    <div class="space-y-2">
+      <% inbound_leads.each do |proposal| %>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 flex items-center justify-between gap-3">
+          <p class="text-sm text-indigo-900">
+            <%= link_to proposal.linkable.company_name, proposal, class: "font-semibold underline hover:text-indigo-700" %>
+            <span class="text-xs text-indigo-600 ml-1">
+              <%= proposal.linkable_type %> · <%= time_ago_in_words(proposal.created_at) %> ago
+            </span>
+          </p>
+          <%= button_to "Take it", claim_proposal_path(proposal), method: :patch,
+                class: "shrink-0 px-3 py-1 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

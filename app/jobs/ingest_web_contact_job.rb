@@ -1,7 +1,7 @@
 class IngestWebContactJob < ApplicationJob
   queue_as :default
 
-  INTAKE_EMAIL = "info@kleer.la"
+  INTAKE_EMAIL = User::INTAKE_EMAIL
 
   def perform(contact_payload)
     intake_user = User.find_by!(email: INTAKE_EMAIL)

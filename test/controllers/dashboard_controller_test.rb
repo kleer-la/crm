@@ -65,6 +65,27 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "team_panel lists unclaimed inbound leads for everyone" do
+    intake = User.find_by(email: User::INTAKE_EMAIL) || create(:user, email: User::INTAKE_EMAIL, name: "Intake")
+    prospect = create(:prospect, company_name: "Inbound Co XYZ", responsible_consultant: intake)
+    create(:proposal, linkable: prospect, responsible_consultant: intake)
+    create(:proposal, status: :cancelled, linkable: create(:prospect, company_name: "Closed Inbound XYZ", responsible_consultant: intake),
+                            responsible_consultant: intake)
+
+    get dashboard_team_panel_path
+
+    assert_select "[data-testid=inbound-leads]" do |section|
+      assert_includes section.text, "Inbound Co XYZ"
+      assert_includes section.text, "Take it"
+      assert_not_includes section.text, "Closed Inbound XYZ"
+    end
+  end
+
+  test "team_panel hides inbound leads section when there are none" do
+    get dashboard_team_panel_path
+    assert_not_includes response.body, "Inbound leads"
+  end
+
   test "team_panel shows pending conversions" do
     prospect = create(:prospect, responsible_consultant: @user)
     create(:proposal, :won, linkable: prospect, responsible_consultant: @user, title: "Won Prop Alert XYZ")

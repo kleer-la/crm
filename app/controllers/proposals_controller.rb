@@ -1,7 +1,7 @@
 class ProposalsController < ApplicationController
   include Sortable
 
-  before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :mark_no_response, :duplicate, :archive_document ]
+  before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :mark_no_response, :claim, :duplicate, :archive_document ]
 
   before_action :set_source_conversation, only: [ :new, :create ]
 
@@ -99,6 +99,17 @@ class ProposalsController < ApplicationController
     else
       redirect_to @proposal, alert: @proposal.errors.full_messages.to_sentence
     end
+  end
+
+  def claim
+    if @proposal.unclaimed_inbound?
+      @proposal.claim!(current_user)
+      redirect_to @proposal, notice: "You are now responsible for this lead."
+    else
+      redirect_to @proposal, alert: "This proposal is not an unclaimed inbound lead."
+    end
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to @proposal, alert: e.record.errors.full_messages.to_sentence
   end
 
   def duplicate

@@ -324,6 +324,53 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Proposal is already closed.", flash[:alert]
   end
 
+  # Claiming inbound leads
+  def intake_user
+    User.find_by(email: User::INTAKE_EMAIL) || create(:user, email: User::INTAKE_EMAIL, name: "Intake")
+  end
+
+  test "claim hands an inbound lead and its prospect to the current user" do
+    intake = intake_user
+    prospect = create(:prospect, responsible_consultant: intake)
+    lead = create(:proposal, linkable: prospect, responsible_consultant: intake)
+
+    patch claim_proposal_path(lead)
+
+    assert_redirected_to proposal_path(lead)
+    assert_equal @user, lead.reload.responsible_consultant
+    assert_equal @user, prospect.reload.responsible_consultant
+  end
+
+  test "claim keeps a customer's own responsible consultant" do
+    owner = create(:user)
+    customer = create(:customer, responsible_consultant: owner)
+    lead = create(:proposal, linkable: customer, responsible_consultant: intake_user)
+
+    patch claim_proposal_path(lead)
+
+    assert_equal @user, lead.reload.responsible_consultant
+    assert_equal owner, customer.reload.responsible_consultant
+  end
+
+  test "claim refuses a proposal already owned by a person" do
+    other = create(:user)
+    @proposal.update!(responsible_consultant: other)
+
+    patch claim_proposal_path(@proposal)
+
+    assert_equal other, @proposal.reload.responsible_consultant
+    assert_equal "This proposal is not an unclaimed inbound lead.", flash[:alert]
+  end
+
+  test "show offers take it only for unclaimed inbound leads" do
+    get proposal_path(@proposal)
+    assert_not_includes response.body, "Take it"
+
+    lead = create(:proposal, linkable: @customer, responsible_consultant: intake_user)
+    get proposal_path(lead)
+    assert_includes response.body, "Take it"
+  end
+
   test "show offers mark as no response for an open proposal" do
     get proposal_path(@proposal)
     assert_response :success
