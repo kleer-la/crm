@@ -67,7 +67,13 @@ class ProposalsController < ApplicationController
   end
 
   def destroy
+    unless @proposal.deletable?
+      return redirect_to @proposal, alert: "Only draft proposals can be deleted."
+    end
+
+    linkable = @proposal.linkable
     if @proposal.destroy
+      linkable.log_system_event("Proposal deleted: #{@proposal.title}", user: current_user)
       redirect_to proposals_path, notice: "Proposal was successfully deleted."
     else
       redirect_to @proposal, alert: "Cannot delete proposal with associated tasks."

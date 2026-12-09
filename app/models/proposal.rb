@@ -85,6 +85,11 @@ class Proposal < ApplicationRecord
     end
   end
 
+  # Only drafts can be deleted: anything sent to a client is part of the record.
+  def deletable?
+    draft?
+  end
+
   def closed?
     CLOSED_STATUSES.include?(status)
   end

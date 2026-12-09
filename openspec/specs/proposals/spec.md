@@ -82,11 +82,29 @@ The system SHALL allow users to archive the current document link to the version
 - **THEN** the system prevents the modification
 
 ### Requirement: Duplicate a Proposal
-The system SHALL allow duplicating a Proposal, creating a new Draft copying all fields except status, dates, and document links.
+The system SHALL allow duplicating a Proposal by opening the new-proposal form prefilled with the source's title, description, linked company, estimated value and notes (status Draft; no dates or document links). Nothing SHALL be saved until the user submits the form. The copy's responsible consultant SHALL default to the current user. When the source is linked to a converted Prospect, the copy SHALL be linked to the resulting Customer. On save, the new Proposal SHALL log "Duplicated from proposal: <source title>".
 
 #### Scenario: Duplicate a Proposal
-- **WHEN** a user duplicates an existing Proposal
-- **THEN** a new Proposal is created in Draft status with the same title, linked company, consultants, estimated value, and notes, but with fresh dates and no document links
+- **WHEN** a user chooses Duplicate on an existing Proposal and submits the prefilled form
+- **THEN** a new Draft Proposal is created with the copied fields, owned by that user, and its activity log names the source
+
+#### Scenario: Abandon a duplicate
+- **WHEN** a user chooses Duplicate and then cancels the form
+- **THEN** no Proposal is created
+
+### Requirement: Delete a draft Proposal
+The system SHALL allow any consultant to delete a Proposal only while it is a Draft and has no associated Tasks. Deletion SHALL require confirmation and SHALL log "Proposal deleted: <title>" (with the user) on the linked Prospect or Customer. Non-draft Proposals SHALL NOT be deletable.
+
+#### Scenario: Delete a draft created by mistake
+- **WHEN** a user confirms "Delete draft" on a Draft Proposal without tasks
+- **THEN** the Proposal is deleted and the linked company's activity log records the deletion
+
+#### Scenario: Sent or closed proposals are kept
+- **WHEN** a user tries to delete a Proposal that is not a Draft
+- **THEN** the Proposal is not deleted and the user sees "Only draft proposals can be deleted."
+
+### Requirement: Proposal header actions
+The proposal page SHALL show at most three actions in its header (plus "Take it" for unclaimed inbound leads): "Edit" and a single "Close proposal" menu (Won, Lost, No response) while the Proposal is open, and a "More actions" menu holding Duplicate and, for drafts, Delete draft.
 
 ### Requirement: CSV import populates Proposal description from Propuesta column
 The system SHALL populate the `description` field on imported Proposal records using the value from the "Propuesta" CSV column, in addition to the existing `title` field.

@@ -18,29 +18,47 @@
               class: "px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" %>
       <% end %>
 
-      <%# Secondary actions: nothing is saved by these links %>
       <% unless @proposal.closed? %>
         <%= link_to "Edit", edit_proposal_path(@proposal), class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
-      <% end %>
-      <%= link_to "Duplicate", new_proposal_path(duplicate_of: @proposal.id),
-            title: "Opens a prefilled form for a new proposal",
-            class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
 
-      <%# Status changes %>
-      <% unless @proposal.closed? %>
-        <span class="hidden sm:block h-6 w-px bg-slate-300 mx-1" aria-hidden="true"></span>
-        <button type="button" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700"
-                onclick="document.getElementById('won-modal').classList.remove('hidden')">
-          Mark as Won
-        </button>
-        <button type="button" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700"
-                onclick="document.getElementById('lost-modal').classList.remove('hidden')">
-          Mark as Lost
-        </button>
-        <%= button_to "Mark as No response", mark_no_response_proposal_path(@proposal), method: :patch,
-              form: { data: { turbo_confirm: "Close this proposal because the client never answered?" } },
-              class: "px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700" %>
+        <%# All outcomes live in one menu %>
+        <div class="relative" data-controller="dropdown">
+          <button type="button" data-action="dropdown#toggle" aria-haspopup="true"
+                  class="inline-flex items-center gap-1 px-4 py-2 text-sm font-medium text-white bg-slate-800 rounded-lg hover:bg-slate-700">
+            Close proposal
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+          </button>
+          <div class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg ring-1 ring-slate-200 py-1 z-20" data-dropdown-target="menu" role="menu">
+            <button type="button" role="menuitem" class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-green-700"
+                    data-action="dropdown#close"
+                    onclick="document.getElementById('won-modal').classList.remove('hidden')">Mark as Won</button>
+            <button type="button" role="menuitem" class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-red-700"
+                    data-action="dropdown#close"
+                    onclick="document.getElementById('lost-modal').classList.remove('hidden')">Mark as Lost</button>
+            <%= button_to "Mark as No response", mark_no_response_proposal_path(@proposal), method: :patch,
+                  form: { data: { turbo_confirm: "Close this proposal because the client never answered?" } },
+                  role: "menuitem", class: "block w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-orange-700" %>
+          </div>
+        </div>
       <% end %>
+
+      <%# Secondary actions %>
+      <div class="relative" data-controller="dropdown">
+        <button type="button" data-action="dropdown#toggle" aria-haspopup="true" aria-label="More actions" title="More actions"
+                class="px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
+          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M3 10a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM8.5 10a1.5 1.5 0 113 0 1.5 1.5 0 01-3 0zM15.5 8.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>
+        </button>
+        <div class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg ring-1 ring-slate-200 py-1 z-20" data-dropdown-target="menu" role="menu">
+          <%= link_to "Duplicate", new_proposal_path(duplicate_of: @proposal.id), role: "menuitem",
+                title: "Opens a prefilled form for a new proposal", class: "block w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-slate-700" %>
+          <% if @proposal.deletable? %>
+            <hr class="my-1 border-slate-200">
+            <%= button_to "Delete draft", proposal_path(@proposal), method: :delete,
+                  form: { data: { turbo_confirm: "Delete this draft? This cannot be undone." } },
+                  role: "menuitem", class: "block w-full text-left px-4 py-2 text-sm hover:bg-slate-50 text-red-700" %>
+          <% end %>
+        </div>
+      </div>
     </div>
   </div>
 

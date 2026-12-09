@@ -12,6 +12,7 @@ class ProposalDuplicateTest < ApplicationSystemTestCase
     visit proposal_path(@source)
 
     assert_no_difference "Proposal.count" do
+      find("button[aria-label='More actions']").click
       click_on "Duplicate"
       assert_text "Nothing is saved until you click Create"
       assert_field "Title", with: "Workshop Dup Co"
@@ -22,6 +23,7 @@ class ProposalDuplicateTest < ApplicationSystemTestCase
 
   test "saving a duplicate creates a draft owned by the current user" do
     visit proposal_path(@source)
+    find("button[aria-label='More actions']").click
     click_on "Duplicate"
     fill_in "Title", with: "Workshop Dup Co — 2nd edition"
     click_on "Create Proposal"

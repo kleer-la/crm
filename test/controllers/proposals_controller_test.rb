@@ -185,6 +185,34 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to proposals_path
   end
 
+  test "destroy logs the deletion on the linked company" do
+    delete proposal_path(@proposal)
+
+    log = @customer.activity_logs.order(:id).last
+    assert_equal "Proposal deleted: #{@proposal.title}", log.content
+    assert_equal @user, log.user
+  end
+
+  test "destroy refuses a proposal that is not a draft" do
+    @proposal.update!(status: :sent)
+
+    assert_no_difference "Proposal.count" do
+      delete proposal_path(@proposal)
+    end
+
+    assert_redirected_to proposal_path(@proposal)
+    assert_equal "Only draft proposals can be deleted.", flash[:alert]
+  end
+
+  test "show offers delete only for drafts" do
+    get proposal_path(@proposal)
+    assert_select "form[action='#{proposal_path(@proposal)}'] input[name=_method][value=delete]"
+
+    @proposal.update!(status: :sent)
+    get proposal_path(@proposal)
+    assert_select "form[action='#{proposal_path(@proposal)}'] input[name=_method][value=delete]", count: 0
+  end
+
   test "destroy with linked tasks shows error" do
     create(:task, linkable: @proposal)
 

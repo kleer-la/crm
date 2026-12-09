@@ -17,6 +17,10 @@ export default class extends Controller {
     this.menuTarget.classList.toggle("hidden")
   }
 
+  close() {
+    this.menuTarget.classList.add("hidden")
+  }
+
   closeOnClickOutside(event) {
     if (!this.element.contains(event.target)) {
       this.menuTarget.classList.add("hidden")
