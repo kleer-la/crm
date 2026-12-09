@@ -12,17 +12,23 @@
       </div>
     </div>
 
-    <div class="mt-4 sm:mt-0 flex gap-2">
+    <div class="mt-4 sm:mt-0 flex flex-wrap items-center gap-2" data-testid="proposal-actions">
       <% if @proposal.unclaimed_inbound? %>
         <%= button_to "Take it", claim_proposal_path(@proposal), method: :patch,
               class: "px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700" %>
       <% end %>
 
+      <%# Secondary actions: nothing is saved by these links %>
       <% unless @proposal.closed? %>
         <%= link_to "Edit", edit_proposal_path(@proposal), class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
       <% end %>
+      <%= link_to "Duplicate", new_proposal_path(duplicate_of: @proposal.id),
+            title: "Opens a prefilled form for a new proposal",
+            class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
 
+      <%# Status changes %>
       <% unless @proposal.closed? %>
+        <span class="hidden sm:block h-6 w-px bg-slate-300 mx-1" aria-hidden="true"></span>
         <button type="button" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700"
                 onclick="document.getElementById('won-modal').classList.remove('hidden')">
           Mark as Won
@@ -35,8 +41,6 @@
               form: { data: { turbo_confirm: "Close this proposal because the client never answered?" } },
               class: "px-4 py-2 text-sm font-medium text-white bg-orange-600 rounded-lg hover:bg-orange-700" %>
       <% end %>
-
-      <%= button_to "Duplicate", duplicate_proposal_path(@proposal), method: :post, class: "px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50" %>
     </div>
   </div>
 

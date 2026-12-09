@@ -1,4 +1,7 @@
 <%= form_with(model: proposal, class: "space-y-0") do |f| %>
+  <% if local_assigns[:source_proposal] %>
+    <%= hidden_field_tag :duplicate_of, source_proposal.id %>
+  <% end %>
   <% if local_assigns[:conversation] %>
     <%= hidden_field_tag :conversation_id, conversation.id %>
   <% end %>
@@ -70,5 +73,5 @@
     <% end %>
   <% end %>
 
-  <%= render "shared/form_actions", form: f, cancel_path: proposal.persisted? ? proposal_path(proposal) : proposals_path %>
+  <%= render "shared/form_actions", form: f, cancel_path: proposal.persisted? ? proposal_path(proposal) : (local_assigns[:source_proposal] ? proposal_path(source_proposal) : proposals_path) %>
 <% end %>

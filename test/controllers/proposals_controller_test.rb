@@ -389,15 +389,40 @@ class ProposalsControllerTest < ActionDispatch::IntegrationTest
   end
 
   # Duplicate
-  test "duplicate creates new draft" do
-    assert_difference "Proposal.count", 1 do
-      post duplicate_proposal_path(@proposal)
+  test "duplicate opens a prefilled form without saving anything" do
+    other = create(:user)
+    source = create(:proposal, linkable: @customer, responsible_consultant: other, title: "Original XYZ",
+                               description: "Copied desc", estimated_value: 1234)
+
+    assert_no_difference "Proposal.count" do
+      get new_proposal_path(duplicate_of: source.id)
     end
 
-    new_proposal = Proposal.last
-    assert_equal "draft", new_proposal.status
-    assert_equal @proposal.title, new_proposal.title
-    assert_redirected_to edit_proposal_path(new_proposal)
+    assert_response :success
+    assert_select "[data-testid=duplicate-notice]", /Copy of\s+Original XYZ/
+    assert_select "input[name='proposal[title]'][value='Original XYZ']"
+    assert_select "input[name=duplicate_of][value='#{source.id}']"
+    assert_select "select[name='proposal[responsible_consultant_id]'] option[selected][value='#{@user.id}']"
+    assert_select "a[href='#{proposal_path(source)}']", text: "Cancel"
+  end
+
+  test "creating from a duplicate logs the source proposal" do
+    assert_difference "Proposal.count", 1 do
+      post proposals_path, params: { duplicate_of: @proposal.id, proposal: {
+        title: "Copy", description: "d", linkable_type: "Customer", linkable_id: @customer.id,
+        responsible_consultant_id: @user.id
+      } }
+    end
+
+    copy = Proposal.order(:id).last
+    assert_redirected_to proposal_path(copy)
+    assert copy.activity_logs.exists?(content: "Duplicated from proposal: #{@proposal.title}")
+  end
+
+  test "show links duplicate to the new form instead of posting" do
+    get proposal_path(@proposal)
+    assert_select "a[href='#{new_proposal_path(duplicate_of: @proposal.id)}']", text: "Duplicate"
+    assert_select "form[action$='/duplicate']", count: 0
   end
 
   # Archive Document

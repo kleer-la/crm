@@ -1,9 +1,10 @@
 class ProposalsController < ApplicationController
   include Sortable
 
-  before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :mark_no_response, :claim, :duplicate, :archive_document ]
+  before_action :set_proposal, only: [ :show, :edit, :update, :destroy, :mark_won, :mark_lost, :mark_no_response, :claim, :archive_document ]
 
   before_action :set_source_conversation, only: [ :new, :create ]
+  before_action :set_source_proposal, only: [ :new, :create ]
 
   SORT_FIELDS = %i[title status estimated_value date_asked date_sent expected_close_date actual_close_date].freeze
 
@@ -18,6 +19,11 @@ class ProposalsController < ApplicationController
   end
 
   def new
+    if @source_proposal
+      @proposal = @source_proposal.duplicate(responsible: current_user)
+      return
+    end
+
     @proposal = Proposal.new(status: :draft)
     @proposal.linkable_type = params[:linkable_type] if params[:linkable_type].present?
     @proposal.linkable_id = params[:linkable_id] if params[:linkable_id].present?
@@ -37,6 +43,9 @@ class ProposalsController < ApplicationController
     @proposal.conversation = @conversation
 
     if @proposal.save
+      if @source_proposal
+        @proposal.log_system_event("Duplicated from proposal: #{@source_proposal.title}", user: current_user)
+      end
       if @conversation
         @proposal.log_system_event("Created from #{@conversation.platform.capitalize} conversation with #{@conversation.display_name}", user: current_user)
       end
@@ -112,14 +121,6 @@ class ProposalsController < ApplicationController
     redirect_to @proposal, alert: e.record.errors.full_messages.to_sentence
   end
 
-  def duplicate
-    new_proposal = @proposal.duplicate
-    new_proposal.save!
-    redirect_to edit_proposal_path(new_proposal), notice: "Proposal duplicated as draft."
-  rescue ActiveRecord::RecordInvalid
-    redirect_to @proposal, alert: "Failed to duplicate proposal."
-  end
-
   def archive_document
     if @proposal.current_document_url.blank?
       redirect_to @proposal, alert: "No document link to archive."
@@ -143,6 +144,10 @@ class ProposalsController < ApplicationController
 
   def set_proposal
     @proposal = Proposal.find(params[:id])
+  end
+
+  def set_source_proposal
+    @source_proposal = Proposal.find_by(id: params[:duplicate_of]) if params[:duplicate_of].present?
   end
 
   def set_source_conversation

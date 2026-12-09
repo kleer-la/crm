@@ -55,12 +55,15 @@ class Proposal < ApplicationRecord
   after_commit :log_changes, on: :update
   after_commit :recalculate_customer_revenue, on: [ :create, :update ]
 
-  def duplicate
+  # Unsaved draft copy. A converted prospect's proposals are copied onto its customer,
+  # since converted prospects cannot take new proposals.
+  def duplicate(responsible: responsible_consultant)
+    target = linkable.is_a?(Prospect) && linkable.converted? ? linkable.converted_customer : linkable
     Proposal.new(
       title: title,
       description: description,
-      linkable: linkable,
-      responsible_consultant: responsible_consultant,
+      linkable: target,
+      responsible_consultant: responsible,
       estimated_value: estimated_value,
       notes: notes,
       status: :draft

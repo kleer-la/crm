@@ -194,6 +194,22 @@ class ProposalTest < ActiveSupport::TestCase
     assert_nil dup.date_sent
     assert_nil dup.actual_close_date
     assert_nil dup.current_document_url
+    assert dup.new_record?
+  end
+
+  test "duplicate can set a different responsible consultant" do
+    original = create(:proposal)
+    me = create(:user)
+    assert_equal me, original.duplicate(responsible: me).responsible_consultant
+  end
+
+  test "duplicate of a converted prospect's proposal targets its customer" do
+    customer = create(:customer)
+    prospect = create(:prospect)
+    original = create(:proposal, linkable: prospect)
+    prospect.update_columns(status: Prospect.statuses[:converted], converted_customer_id: customer.id)
+
+    assert_equal customer, original.reload.duplicate.linkable
   end
 
   test "recalculates customer revenue on status change" do
