@@ -68,6 +68,35 @@ class Webhooks::MetaControllerTest < ActionDispatch::IntegrationTest
     assert_equal "text", message.message_type
   end
 
+  test "receive answers 200 for a whatsapp business account notification and stores it" do
+    body = {
+      "object" => "whatsapp_business_account",
+      "entry" => [ { "id" => "WABA_ID", "changes" => [ {
+        "field" => "message_template_quality_update",
+        "value" => { "previous_quality_score" => "GREEN", "new_quality_score" => "YELLOW", "message_template_name" => "bienvenida" }
+      } ] } ]
+    }.to_json
+
+    assert_difference -> { MetaAlert.count }, 1 do
+      post webhooks_meta_path, params: body, headers: signed_headers(body)
+    end
+    assert_response :success
+  end
+
+  test "receive answers 200 for a failed status of an unknown message" do
+    body = {
+      "object" => "whatsapp_business_account",
+      "entry" => [ { "id" => "WABA_ID", "changes" => [ {
+        "field" => "messages",
+        "value" => { "messaging_product" => "whatsapp",
+                     "statuses" => [ { "id" => "wamid.nope", "status" => "failed", "errors" => [ { "code" => 131026 } ] } ] }
+      } ] } ]
+    }.to_json
+
+    post webhooks_meta_path, params: body, headers: signed_headers(body)
+    assert_response :success
+  end
+
   test "receive rejects request without signature" do
     post webhooks_meta_path,
       params: whatsapp_payload.to_json,

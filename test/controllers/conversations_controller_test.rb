@@ -28,6 +28,15 @@ class ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, @conversation.display_name
   end
 
+  test "show tells when an outbound message was not delivered" do
+    message = create(:message, :outbound, conversation: @conversation, external_message_id: "wamid.failed1")
+    message.record_delivery_status!("failed", error: { "code" => 131026, "title" => "Message undeliverable" })
+
+    get conversation_path(@conversation)
+    assert_response :success
+    assert_select "#message_#{message.id} [data-testid=message-delivery-failed]", text: /Not delivered: Message undeliverable/
+  end
+
   test "show marks conversation as read" do
     get conversation_path(@conversation)
     assert_response :success

@@ -38,7 +38,47 @@ class MetaWebhookService
       process_whatsapp_message(change)
     elsif messenger_message?(change)
       process_messenger_message(change)
+    elsif whatsapp_statuses?(change)
+      safely("statuses") { process_whatsapp_statuses(change) }
+    elsif waba_notification?(change)
+      safely(change["field"]) { process_waba_notification(change) }
     end
+  end
+
+  # Statuses and account notifications must never make the webhook fail: Meta
+  # would retry them, and they are not worth losing an inbound message over.
+  def safely(what)
+    yield
+    nil
+  rescue StandardError => e
+    Rails.logger.error("[MetaWebhookService] Failed to process #{what}: #{e.class}: #{e.message}")
+    nil
+  end
+
+  def whatsapp_statuses?(change)
+    value = change["value"]
+    value.is_a?(Hash) && value["messaging_product"] == "whatsapp" && value["statuses"].present? && value["messages"].blank?
+  end
+
+  # Delivery receipts for messages the CRM sent. Unknown ids (sent from elsewhere) are ignored.
+  def process_whatsapp_statuses(change)
+    Array(change.dig("value", "statuses")).each do |status|
+      next unless status.is_a?(Hash) && status["id"].present?
+
+      message = Message.outbound.find_by(external_message_id: status["id"])
+      message&.record_delivery_status!(status["status"], error: Array(status["errors"]).first)
+    end
+  end
+
+  # Any other change of a WhatsApp Business Account (field other than messages):
+  # number quality, templates, account reviews, security...
+  def waba_notification?(change)
+    @payload["object"] == "whatsapp_business_account" && change["field"].present? && change["field"] != "messages"
+  end
+
+  def process_waba_notification(change)
+    alert = MetaAlert.record!(field: change["field"], value: change["value"])
+    TelegramMetaAlertJob.perform_later(alert)
   end
 
   def instagram?

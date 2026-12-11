@@ -40,7 +40,8 @@ the tool list.
   `prospects`, `customers`, `contacts`, `proposals`, `tasks`, `activity`,
   `pipeline`, `search`, `users`, `conversations` (read-only, Instagram only:
   `ConversationsTool::PLATFORMS`; no sending), `suggest_mcp_improvement`, and
-  admin-only `mcp_suggestions` and `oauth_clients`.
+  admin-only `mcp_suggestions`, `oauth_clients` and `meta_alerts` (WhatsApp
+  Business Account notifications from Meta: list, acknowledge).
 
 ## Conventions for tools
 

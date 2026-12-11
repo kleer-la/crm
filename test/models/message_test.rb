@@ -135,4 +135,33 @@ class MessageTest < ActiveSupport::TestCase
     user.delete
     assert_nil message.reload.user_id
   end
+
+  test "record_delivery_status! moves forward only, and failed wins and sticks" do
+    message = create(:message, :outbound)
+    message.record_delivery_status!("sent")
+    assert_equal "sent", message.delivery_status
+    message.record_delivery_status!("read")
+    message.record_delivery_status!("delivered")
+    assert_equal "read", message.reload.delivery_status
+
+    message.record_delivery_status!("failed", error: { "code" => 131026, "title" => "Message undeliverable",
+                                                       "error_data" => { "details" => "Receiver is incapable" } })
+    message.record_delivery_status!("delivered")
+    message.reload
+    assert message.delivery_failed?
+    assert_equal({ "code" => 131026, "title" => "Message undeliverable", "details" => "Receiver is incapable" },
+                 message.metadata["delivery_error"])
+    assert_equal "Message undeliverable", message.delivery_error_reason
+  end
+
+  test "record_delivery_status! ignores statuses it does not track" do
+    message = create(:message, :outbound)
+    message.record_delivery_status!("played")
+    assert_nil message.reload.delivery_status
+  end
+
+  test "delivery_status must be a known value" do
+    message = build(:message, :outbound, delivery_status: "lost")
+    assert_not message.valid?
+  end
 end

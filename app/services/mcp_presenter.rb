@@ -12,6 +12,7 @@ module McpPresenter
     when Proposal then present_proposal(record)
     when Task then present_task(record)
     when ActivityLog then present_activity(record)
+    when MetaAlert then present_meta_alert(record)
     else raise ArgumentError, "No MCP presentation for #{record.class}"
     end
   end
@@ -95,7 +96,15 @@ module McpPresenter
   # when known. Media carries only its type (and caption, if any).
   def present_message(message)
     { id: message.id, direction: message.direction, from: message.inbound? ? "contact" : message.author_label,
-      type: message.message_type, content: message.content, sent_at: message.sent_at.iso8601 }.compact
+      type: message.message_type, content: message.content, sent_at: message.sent_at.iso8601,
+      delivery_status: message.delivery_status, not_delivered_reason: message.delivery_error_reason }.compact
+  end
+
+  def present_meta_alert(alert)
+    { id: alert.id, platform: alert.platform, field: alert.field, severity: alert.severity,
+      summary: alert.summary, payload: alert.payload, received_at: alert.received_at.iso8601,
+      acknowledged_at: alert.acknowledged_at&.iso8601, acknowledged_by: person(alert.acknowledged_by),
+      url: admin_meta_alerts_url(field: alert.field) }.compact
   end
 
   def person(user) = user && { id: user.id, name: user.name }

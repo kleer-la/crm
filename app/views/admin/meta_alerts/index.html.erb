@@ -1,0 +1,51 @@
+<% content_for :title, "Meta alerts" %>
+<div class="max-w-5xl mx-auto">
+  <h1 class="text-2xl font-bold mb-2">Meta alerts</h1>
+  <p class="text-sm text-slate-600 mb-4">
+    WhatsApp Business Account notifications from Meta (number quality, templates, account reviews), newest first.
+    <%= @unacknowledged_count %> not acknowledged.
+  </p>
+
+  <nav class="flex flex-wrap gap-2 mb-6">
+    <%= link_to "All", admin_meta_alerts_path,
+          class: "px-3 py-1.5 rounded-md text-sm #{@field.nil? ? 'bg-indigo-600 text-white' : 'bg-white ring-1 ring-slate-200 text-slate-700 hover:bg-slate-50'}" %>
+    <% @fields.each do |field| %>
+      <%= link_to field, admin_meta_alerts_path(field: field),
+            class: "px-3 py-1.5 rounded-md text-sm #{field == @field ? 'bg-indigo-600 text-white' : 'bg-white ring-1 ring-slate-200 text-slate-700 hover:bg-slate-50'}" %>
+    <% end %>
+  </nav>
+
+  <div class="space-y-4">
+    <% @alerts.each do |alert| %>
+      <% severity_classes = { "critical" => "bg-red-100 text-red-700", "warning" => "bg-amber-100 text-amber-700" }.fetch(alert.severity, "bg-slate-100 text-slate-600") %>
+      <div id="<%= dom_id(alert) %>" class="bg-white ring-1 ring-slate-200 rounded-xl p-5 <%= 'opacity-60' if alert.acknowledged? %>">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-2 text-sm text-slate-700 min-w-0">
+            <p class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-xs font-medium <%= severity_classes %>"><%= alert.severity.capitalize %></span>
+              <span class="text-xs text-slate-500"><%= alert.platform.capitalize %> · <%= alert.field %></span>
+            </p>
+            <p class="font-medium text-slate-900"><%= alert.summary %></p>
+            <details class="text-xs text-slate-500">
+              <summary class="cursor-pointer">Payload</summary>
+              <pre class="mt-2 p-2 bg-slate-50 rounded overflow-x-auto"><%= JSON.pretty_generate(alert.payload) %></pre>
+            </details>
+            <p class="text-xs text-slate-400">
+              Received <%= time_ago_in_words(alert.received_at) %> ago
+              <% if alert.acknowledged? %>
+                · acknowledged by <%= alert.acknowledged_by&.name || "someone" %>, <%= time_ago_in_words(alert.acknowledged_at) %> ago
+              <% end %>
+            </p>
+          </div>
+          <% unless alert.acknowledged? %>
+            <%= button_to "Acknowledge", acknowledge_admin_meta_alert_path(alert, field: @field), method: :patch,
+                  class: "text-sm text-indigo-600 hover:text-indigo-800 whitespace-nowrap cursor-pointer" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+    <% if @alerts.empty? %>
+      <p class="py-8 text-center text-slate-400">No alerts.</p>
+    <% end %>
+  </div>
+</div>

@@ -24,6 +24,42 @@ class Message < ApplicationRecord
   AUTOMATED_ORIGINS = %w[welcome auto_disconnect].freeze
   PAGE_ECHO_ORIGIN = "page_echo".freeze
 
+  # WhatsApp delivery statuses Meta reports for outbound messages, in the order
+  # they happen. Meta may deliver them out of order, so a status never moves
+  # back (a late "delivered" does not undo "read"); "failed" always wins.
+  DELIVERY_STATUSES = %w[sent delivered read failed].freeze
+  validates :delivery_status, inclusion: { in: DELIVERY_STATUSES }, allow_nil: true
+
+  after_update_commit :broadcast_delivery_status, if: :saved_change_to_delivery_status?
+
+  # status: one of DELIVERY_STATUSES (others, like "played", are ignored).
+  # error: the first of Meta's errors for a failure ({code, title, message, ...}).
+  def record_delivery_status!(status, error: nil)
+    return unless DELIVERY_STATUSES.include?(status)
+    return if delivery_failed?
+
+    current_rank = delivery_status ? DELIVERY_STATUSES.index(delivery_status) : -1
+    return if status != "failed" && DELIVERY_STATUSES.index(status) <= current_rank
+
+    attributes = { delivery_status: status }
+    if status == "failed"
+      attributes[:metadata] = (metadata.is_a?(Hash) ? metadata : {}).merge("delivery_error" => delivery_error_from(error))
+    end
+    update!(attributes)
+  end
+
+  def delivery_failed?
+    delivery_status == "failed"
+  end
+
+  # Why Meta could not deliver it, for display: the error title (or message, or code).
+  def delivery_error_reason
+    error = metadata.is_a?(Hash) ? metadata["delivery_error"] : nil
+    return unless error.is_a?(Hash)
+
+    error["title"].presence || error["message"].presence || (error["code"] && "error #{error["code"]}")
+  end
+
   # Who sent an outbound message, for display. Nil when unknown: inbound messages, and
   # outbound ones created before authors were recorded.
   def author_label
@@ -39,6 +75,17 @@ class Message < ApplicationRecord
   end
 
   private
+
+  def delivery_error_from(error)
+    return {} unless error.is_a?(Hash)
+
+    { "code" => error["code"], "title" => error["title"], "message" => error["message"],
+      "details" => error.dig("error_data", "details") }.compact
+  end
+
+  def broadcast_delivery_status
+    broadcast_replace_to(conversation, target: self, partial: "conversations/message", locals: { message: self })
+  end
 
   def update_conversation_last_message_at
     conversation.update_column(:last_message_at, sent_at) if sent_at > (conversation.last_message_at || Time.at(0))

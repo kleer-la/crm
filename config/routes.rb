@@ -21,6 +21,9 @@ Rails.application.routes.draw do
   namespace :admin do
     resources :mcp_connections, only: [ :index, :destroy ]
     resources :mcp_suggestions, only: [ :index, :edit, :update ]
+    resources :meta_alerts, only: [ :index ] do
+      patch :acknowledge, on: :member
+    end
     resources :users, only: [ :index ] do
       member do
         patch :assign_role

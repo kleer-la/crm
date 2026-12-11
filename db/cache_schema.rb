@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -196,10 +196,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id"
+    t.string "delivery_status"
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
     t.index ["external_message_id"], name: "index_messages_on_external_message_id", unique: true
     t.index ["sent_at"], name: "index_messages_on_sent_at"
     t.index ["user_id"], name: "index_messages_on_user_id"
+  end
+
+  create_table "meta_alerts", force: :cascade do |t|
+    t.string "platform", default: "whatsapp", null: false
+    t.string "field", null: false
+    t.string "severity", default: "info", null: false
+    t.text "summary", null: false
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "received_at", null: false
+    t.datetime "acknowledged_at"
+    t.bigint "acknowledged_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["acknowledged_by_id"], name: "index_meta_alerts_on_acknowledged_by_id"
+    t.index ["field"], name: "index_meta_alerts_on_field"
+    t.index ["received_at"], name: "index_meta_alerts_on_received_at"
   end
 
   create_table "notification_preferences", force: :cascade do |t|
@@ -508,6 +525,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
   add_foreign_key "mcp_suggestions", "users", column: "resolved_by_id"
   add_foreign_key "messages", "conversations"
   add_foreign_key "messages", "users", on_delete: :nullify
+  add_foreign_key "meta_alerts", "users", column: "acknowledged_by_id"
   add_foreign_key "notification_preferences", "users"
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"
