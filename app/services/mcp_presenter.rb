@@ -84,6 +84,20 @@ module McpPresenter
       occurred_at: entry.occurred_at&.iso8601 }.compact
   end
 
+  def present_conversation(conversation)
+    { id: conversation.id, platform: conversation.platform, contact: conversation.display_name,
+      status: conversation.status, last_message_at: conversation.last_message_at&.iso8601,
+      assigned_to: person(conversation.assigned_user), linked_to: link(conversation.linkable),
+      url: conversation_url(conversation) }.compact
+  end
+
+  # Inbound messages are from the contact; outbound ones name who sent them
+  # when known. Media carries only its type (and caption, if any).
+  def present_message(message)
+    { id: message.id, direction: message.direction, from: message.inbound? ? "contact" : message.author_label,
+      type: message.message_type, content: message.content, sent_at: message.sent_at.iso8601 }.compact
+  end
+
   def person(user) = user && { id: user.id, name: user.name }
 
   def link(record)

@@ -25,6 +25,9 @@ module McpServerInstructions
       activity operation=log_touchpoint con occurred_at.
     - Los listados dicen total y truncated: si hay más de lo que se devolvió,
       filtrá en vez de concluir que algo no existe.
+    - Las conversaciones de Instagram (`conversations`) son de solo lectura: desde
+      acá no se envían mensajes. Si hay que responder, redactá la respuesta para
+      que el usuario la mande desde el CRM.
 
     Al terminar una tarea operativa, si un tool faltó, el output hizo adivinar,
     o hubo que pedir un workaround: llamá suggest_mcp_improvement. No esperes a

@@ -38,8 +38,9 @@ the tool list.
 - **Tools** (`app/tools/`): one tool per entity with an `operation` argument
   (claude.ai shows each tool as a permission toggle):
   `prospects`, `customers`, `contacts`, `proposals`, `tasks`, `activity`,
-  `pipeline`, `search`, `users`, `suggest_mcp_improvement`, and admin-only
-  `mcp_suggestions` and `oauth_clients`.
+  `pipeline`, `search`, `users`, `conversations` (read-only, Instagram only:
+  `ConversationsTool::PLATFORMS`; no sending), `suggest_mcp_improvement`, and
+  admin-only `mcp_suggestions` and `oauth_clients`.
 
 ## Conventions for tools
 

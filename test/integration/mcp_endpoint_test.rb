@@ -24,7 +24,7 @@ class McpEndpointTest < ActionDispatch::IntegrationTest
   test "tools/list lists the CRM tools with annotations, within a size budget" do
     mcp_rpc "tools/list", {}, token: @token
     tools = response.parsed_body.dig("result", "tools").index_by { |tool| tool["name"] }
-    assert_equal %w[activity contacts customers mcp_suggestions oauth_clients pipeline proposals prospects search
+    assert_equal %w[activity contacts conversations customers mcp_suggestions oauth_clients pipeline proposals prospects search
                     suggest_mcp_improvement tasks users], tools.keys.sort
     assert_equal true, tools["pipeline"].dig("annotations", "readOnlyHint")
     assert_equal false, tools["proposals"].dig("annotations", "readOnlyHint")

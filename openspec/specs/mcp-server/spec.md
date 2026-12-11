@@ -103,3 +103,14 @@ Users SHALL see their own MCP connections (client name, created, last used) at a
 #### Scenario: Revoking a connection
 - **WHEN** a user revokes their claude.ai connection
 - **THEN** the next MCP request with any of that client's tokens for that user gets `401`, and a refresh attempt fails
+
+### Requirement: Read-only Instagram conversations
+The `conversations` tool SHALL let any consultant list Instagram conversations (filtered by status, contact name, linked prospect or customer, and assignee) and read their messages oldest first with paging. It SHALL NOT expose conversations of other platforms, SHALL NOT send messages, and reading SHALL NOT mark a conversation as read.
+
+#### Scenario: Reading an Instagram conversation
+- **WHEN** Claude calls `conversations` operation=get with an Instagram conversation id
+- **THEN** it receives the conversation and its last messages, with who sent each one
+
+#### Scenario: Other platforms are hidden
+- **WHEN** Claude asks for a WhatsApp conversation by id
+- **THEN** the answer is "No conversation with id …"
