@@ -7,8 +7,20 @@ Rails.application.routes.draw do
   get "login", to: "sessions#new", as: :login
   get "pending", to: "sessions#pending", as: :pending_approval
 
+  # OAuth 2.1 for MCP clients (the MCP endpoint itself, /mcp, is a middleware:
+  # config/initializers/fast_mcp.rb)
+  use_doorkeeper do
+    skip_controllers :applications, :authorized_applications
+  end
+  post "oauth/register", to: "oauth/registrations#create"
+  get ".well-known/oauth-authorization-server", to: "oauth/metadata#authorization_server"
+  get ".well-known/oauth-protected-resource", to: "oauth/metadata#protected_resource"
+  get ".well-known/oauth-protected-resource/mcp", to: "oauth/metadata#protected_resource"
+
   # Admin
   namespace :admin do
+    resources :mcp_connections, only: [ :index, :destroy ]
+    resources :mcp_suggestions, only: [ :index, :edit, :update ]
     resources :users, only: [ :index ] do
       member do
         patch :assign_role

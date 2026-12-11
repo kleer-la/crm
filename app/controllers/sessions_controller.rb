@@ -33,11 +33,14 @@ class SessionsController < ApplicationController
       return
     end
 
+    return_to = session[:return_to]
     reset_session # prevent session fixation
     session[:user_id] = user.id
 
     if user.pending?
       redirect_to pending_approval_path
+    elsif safe_return_path?(return_to)
+      redirect_to return_to
     else
       redirect_to root_path, notice: "Signed in successfully."
     end

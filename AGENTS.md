@@ -45,6 +45,14 @@ Internal consulting CRM for a small team (6-15 people).
 - Label casing: use sentence case for all labels — only the first word is capitalised (e.g. "Responsible consultant", "Collaborating consultants", "Expected close date"). Never title-case multi-word labels.
 - Index table columns: use short labels — prefer "Responsible" over "Responsible consultant" when the context is clear. Full labels ("Responsible consultant", "Collaborating consultants") are appropriate on show and edit pages where both fields appear together.
 
+## MCP server
+
+The CRM exposes a remote MCP server (`/mcp`, OAuth 2.1 via Doorkeeper, tools in `app/tools/`), aligned with Keventer and Fugazzeta. Read `docs/mcp.md` before touching it. In short:
+- One tool per entity with an `operation` argument; subclass `AuthenticatedTool`.
+- Writes go through `write(...)`: preview by default, saved only with `confirm: true`.
+- Business rules live in models/services, never in tools.
+- Domain invariants Claude must respect go in `McpServerInstructions`.
+
 ## Documentation Lookup
 
 When working with libraries, frameworks, or tools in this project, use the Context7 MCP server to fetch up-to-date documentation before relying on training knowledge. This is especially important for:

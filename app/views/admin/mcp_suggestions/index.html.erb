@@ -1,0 +1,38 @@
+<% content_for :title, "MCP suggestions" %>
+<div class="max-w-5xl mx-auto">
+  <h1 class="text-2xl font-bold mb-2">MCP suggestions</h1>
+  <p class="text-sm text-slate-600 mb-4">Friction Claude reported while using the CRM through MCP.</p>
+
+  <nav class="flex gap-2 mb-6">
+    <% McpSuggestion::STATUSES.each do |status| %>
+      <%= link_to "#{status.capitalize} (#{@counts.fetch(status, 0)})", admin_mcp_suggestions_path(status: status),
+            class: "px-3 py-1.5 rounded-md text-sm #{status == @status ? 'bg-indigo-600 text-white' : 'bg-white ring-1 ring-slate-200 text-slate-700 hover:bg-slate-50'}" %>
+    <% end %>
+  </nav>
+
+  <div class="space-y-4">
+    <% @suggestions.each do |suggestion| %>
+      <div class="bg-white ring-1 ring-slate-200 rounded-xl p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-2 text-sm text-slate-700">
+            <p class="font-medium text-slate-900"><%= suggestion.friction %></p>
+            <% if suggestion.goal.present? %><p><span class="text-slate-500">Goal:</span> <%= suggestion.goal %></p><% end %>
+            <% if suggestion.proposal.present? %><p><span class="text-slate-500">Proposal:</span> <%= suggestion.proposal %></p><% end %>
+            <% if suggestion.resolution.present? %>
+              <p><span class="text-slate-500">Resolution:</span> <%= suggestion.resolution %>
+                <span class="text-xs text-slate-400">— <%= suggestion.resolved_by&.name %></span></p>
+            <% end %>
+            <p class="text-xs text-slate-400">
+              <%= suggestion.author.name %>, <%= time_ago_in_words(suggestion.created_at) %> ago
+              <% if suggestion.tools.present? %>· tools: <%= suggestion.tools %><% end %>
+            </p>
+          </div>
+          <%= link_to "Triage", edit_admin_mcp_suggestion_path(suggestion), class: "text-sm text-indigo-600 hover:text-indigo-800 whitespace-nowrap" %>
+        </div>
+      </div>
+    <% end %>
+    <% if @suggestions.empty? %>
+      <p class="py-8 text-center text-slate-400">Nothing <%= @status %>.</p>
+    <% end %>
+  </div>
+</div>

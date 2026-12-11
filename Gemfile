@@ -53,6 +53,10 @@ gem "pg_search"
 # CSV parsing (removed from Ruby default gems in 3.4)
 gem "csv"
 
+# Remote MCP server (same stack as Keventer and Fugazzeta)
+gem "fast-mcp", "~> 1.6"
+gem "doorkeeper", "~> 5.9"
+
 group :development, :test do
   # Load environment variables from .env
   gem "dotenv-rails"

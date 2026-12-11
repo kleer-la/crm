@@ -15,6 +15,7 @@
     <% total_unread = current_user ? Conversation.open.sum { |c| c.unread_count_for(current_user) } : 0 %>
     <%= sidebar_link "Conversations#{total_unread > 0 ? " (#{total_unread})" : ""}", conversations_path, "conversations" %>
     <%= sidebar_link "Reports", "#", "reports" %>
+    <%= sidebar_link "Claude (MCP)", admin_mcp_connections_path, "mcp_connections" %>
 
     <% if current_user&.admin? %>
       <div class="pt-4 mt-4 border-t border-slate-600">
@@ -23,6 +24,7 @@
         <%= sidebar_link "Quick replies", admin_canned_responses_path, "canned_responses" %>
         <%= sidebar_link "Import data", new_admin_import_path, "imports" %>
         <%= sidebar_link "Settings", edit_admin_settings_path, "settings" %>
+        <%= sidebar_link "MCP suggestions", admin_mcp_suggestions_path, "mcp_suggestions" %>
       </div>
     <% end %>
   </nav>

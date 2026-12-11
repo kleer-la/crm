@@ -9,8 +9,6 @@ class ContactsController < ApplicationController
   def create
     @contact = @customer.contacts.build(contact_params)
 
-    enforce_single_primary if @contact.primary?
-
     if @contact.save
       redirect_to @customer, notice: "Contact was successfully added."
     else
@@ -22,11 +20,7 @@ class ContactsController < ApplicationController
   end
 
   def update
-    @contact.assign_attributes(contact_params)
-
-    enforce_single_primary if @contact.primary? && @contact.primary_changed?
-
-    if @contact.save
+    if @contact.update(contact_params)
       redirect_to @customer, notice: "Contact was successfully updated."
     else
       render :edit, status: :unprocessable_entity
@@ -34,19 +28,10 @@ class ContactsController < ApplicationController
   end
 
   def destroy
-    if @customer.contacts.count <= 1
-      redirect_to @customer, alert: "Cannot remove the last contact."
-      return
-    end
-
-    was_primary = @contact.primary?
-    @contact.destroy!
-
-    if was_primary && @customer.contacts.any?
-      @customer.contacts.order(:created_at).first.update!(primary: true)
-    end
-
+    @contact.remove!
     redirect_to @customer, notice: "Contact was successfully removed."
+  rescue Contact::LastContactError => e
+    redirect_to @customer, alert: e.message
   end
 
   private
@@ -61,9 +46,5 @@ class ContactsController < ApplicationController
 
   def contact_params
     params.require(:contact).permit(:name, :email, :phone, :role_title, :primary)
-  end
-
-  def enforce_single_primary
-    @customer.contacts.where.not(id: @contact.id).update_all(primary: false)
   end
 end

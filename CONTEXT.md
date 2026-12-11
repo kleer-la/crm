@@ -38,3 +38,6 @@ A messaging thread on an external platform (WhatsApp, Instagram, Facebook). Belo
 
 ## Consultant Assignment
 A polymorphic join record linking collaborating consultants to Prospects, Customers, or Proposals. A user can only appear once per parent record.
+
+## MCP connection
+A Claude client (claude.ai, Claude Desktop, Claude Code) a user allowed, through OAuth, to read and operate the CRM on their behalf via the MCP server at `/mcp`. It acts with the user's own permissions and is cut off when the user is deactivated or revokes it. Writes through MCP are previewed first and only saved on confirmation. See `docs/mcp.md`.

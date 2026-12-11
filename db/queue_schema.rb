@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -168,6 +168,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
     t.index ["proposal_id"], name: "index_document_versions_on_proposal_id"
   end
 
+  create_table "mcp_suggestions", force: :cascade do |t|
+    t.text "friction", null: false
+    t.text "goal"
+    t.text "proposal"
+    t.string "tools"
+    t.string "status", default: "pending", null: false
+    t.text "resolution"
+    t.bigint "author_id", null: false
+    t.bigint "resolved_by_id"
+    t.datetime "resolved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_mcp_suggestions_on_author_id"
+    t.index ["resolved_by_id"], name: "index_mcp_suggestions_on_resolved_by_id"
+    t.index ["status"], name: "index_mcp_suggestions_on_status"
+  end
+
   create_table "messages", force: :cascade do |t|
     t.bigint "conversation_id", null: false
     t.integer "direction", null: false
@@ -193,6 +210,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
     t.datetime "updated_at", null: false
     t.index ["user_id", "notification_type"], name: "idx_on_user_id_notification_type_2ab4363e9b", unique: true
     t.index ["user_id"], name: "index_notification_preferences_on_user_id"
+  end
+
+  create_table "oauth_access_grants", force: :cascade do |t|
+    t.bigint "resource_owner_id", null: false
+    t.bigint "application_id", null: false
+    t.string "token", null: false
+    t.integer "expires_in", null: false
+    t.text "redirect_uri", null: false
+    t.string "scopes", default: "", null: false
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.string "code_challenge"
+    t.string "code_challenge_method"
+    t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
+    t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
+    t.index ["token"], name: "index_oauth_access_grants_on_token", unique: true
+  end
+
+  create_table "oauth_access_tokens", force: :cascade do |t|
+    t.bigint "resource_owner_id"
+    t.bigint "application_id", null: false
+    t.string "token", null: false
+    t.string "refresh_token"
+    t.integer "expires_in"
+    t.string "scopes"
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "last_used_at"
+    t.string "previous_refresh_token", default: "", null: false
+    t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
+    t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
+    t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
+    t.index ["token"], name: "index_oauth_access_tokens_on_token", unique: true
+  end
+
+  create_table "oauth_applications", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "uid", null: false
+    t.string "secret"
+    t.text "redirect_uri", null: false
+    t.string "scopes", default: "", null: false
+    t.boolean "confidential", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["uid"], name: "index_oauth_applications_on_uid", unique: true
   end
 
   create_table "proposals", force: :cascade do |t|
@@ -442,9 +504,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_160000) do
   add_foreign_key "customers", "users", column: "responsible_consultant_id"
   add_foreign_key "document_versions", "proposals"
   add_foreign_key "document_versions", "users", column: "archived_by_id"
+  add_foreign_key "mcp_suggestions", "users", column: "author_id"
+  add_foreign_key "mcp_suggestions", "users", column: "resolved_by_id"
   add_foreign_key "messages", "conversations"
   add_foreign_key "messages", "users", on_delete: :nullify
   add_foreign_key "notification_preferences", "users"
+  add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
+  add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id"
+  add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"
+  add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id"
   add_foreign_key "proposals", "conversations", on_delete: :nullify
   add_foreign_key "proposals", "users", column: "responsible_consultant_id"
   add_foreign_key "prospects", "users", column: "responsible_consultant_id"

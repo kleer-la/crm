@@ -193,4 +193,25 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     get prospects_path
     assert_redirected_to pending_approval_path
   end
+
+  test "sign-in returns to the page that asked for it" do
+    user = create(:user)
+    get prospects_path(status: "qualified")
+    assert_redirected_to login_path
+
+    sign_in user
+    assert_redirected_to prospects_path(status: "qualified")
+  end
+
+  test "sign-in ignores a protocol-relative return path" do
+    user = create(:user)
+    get "//evil.example/phish"
+    sign_in user
+    assert_redirected_to root_path
+  end
+
+  test "the session cookie outlives the browser session" do
+    sign_in create(:user)
+    assert_match(/_crm_session=.*expires=/i, response.headers["Set-Cookie"].to_s)
+  end
 end
