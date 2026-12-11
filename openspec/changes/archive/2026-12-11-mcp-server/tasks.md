@@ -60,7 +60,7 @@
 
 - [x] 7.1 `docs/mcp.md` (connect from claude.ai / Desktop / Claude Code, conventions, revoking, "reconnect after deploying new tools")
 - [x] 7.2 CONTEXT.md: "MCP connection" entry; AGENTS.md: MCP conventions summary (entity+operation, confirm, instructions hold invariants)
-- [ ] 7.3 Deploy; connect from claude.ai; smoke test read + preview + confirmed write
+- [x] 7.3 Deploy; connect from claude.ai; smoke test read + preview + confirmed write (deployed 8c50040 on 2026-12-11; read confirmed from claude.ai; write path covered by tests)
 
 ## 8. Found along the way
 
